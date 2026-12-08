@@ -1,0 +1,39 @@
+/* Module: Note — CSS riêng (tiền tố .nt) */
+.ntbtn{min-height:44px;padding:0 18px;font-weight:700}.ntbtn.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.nthead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 6px}.nthead h3{margin:0;font-size:18px}
+.nthead .btn,.ntact .btn,.ntact .ghost{min-height:44px;padding:0 20px}
+.ntform{background:var(--soft);border-radius:14px;padding:12px;margin:6px 0 12px}
+.ntlb{font-size:12px;font-weight:700;color:var(--muted);margin:10px 2px 5px}.ntlb:first-child{margin-top:0}
+.ntwrap{position:relative}
+.ntin{min-height:44px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:15px;line-height:1.7;outline:none;overflow-wrap:anywhere}
+.ntin:focus{border-color:var(--accent)}.ntin:empty::before{content:attr(data-ph);color:var(--muted)}
+.ntsg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:70;max-height:276px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:4px}
+.ntsg.up{top:auto;bottom:calc(100% + 4px)}.ntsg[hidden]{display:none}
+.ntsr{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.ntsr.on,.ntsr:hover{background:var(--soft)}.ntsx{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}.ntsr small{color:var(--muted);font-size:12px;flex:none}
+.ntsn{padding:12px;font-size:13px;color:var(--muted)}
+.ntsr .d,.ntc i{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block;background:var(--muted)}
+.d.wip,.ntc.wip i{background:#3E6FB0}.d.fin,.ntc.fin i{background:#5E8A5A}.d.oth,.ntc.oth i{background:#C5993E}
+.ntc{display:inline-flex;align-items:center;gap:6px;vertical-align:baseline;margin:1px 2px;padding:1px 10px 1px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.92em;font-weight:600;line-height:1.6;white-space:nowrap}
+.ntc.gone{color:var(--muted);font-style:italic;font-weight:500}
+.ntsts{display:flex;flex-wrap:wrap;gap:8px}
+.ntsc{--nc:var(--muted);min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+.ntsc.on,.ntst{background:color-mix(in srgb,var(--nc) 20%,var(--surface));color:color-mix(in srgb,var(--nc) 78%,var(--ink));border-color:color-mix(in srgb,var(--nc) 55%,transparent);font-weight:800}
+.ntsc.doing,.ntst.doing{--nc:#3E6FB0}.ntsc.ok,.ntst.ok{--nc:#5E8A5A}.ntsc.fix,.ntst.fix{--nc:#D9822B}.ntsc.resend,.ntst.resend{--nc:#C8553D}.ntsc.wait,.ntst.wait{--nc:#C5993E}.ntsc.recv,.ntst.recv{--nc:#3C8D93}.ntsc.omit,.ntst.omit{--nc:#7A8794}
+#ntBody{width:100%;min-height:96px;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.5;resize:vertical}
+.ntErr{margin:8px 0 0}.ntact{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.ntcard{background:var(--soft);border-radius:14px;padding:12px 12px 12px 14px;margin-bottom:8px;border-left:2px solid var(--accent)}
+.ntcard.hid{opacity:.62;border-left-color:var(--muted)}
+.nth{display:flex;align-items:flex-start;gap:8px}.ntn{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.6;overflow-wrap:anywhere;padding-top:5px}
+.ntr{display:flex;align-items:center;gap:6px;flex:none}
+.ntst{--nc:var(--muted);display:inline-block;padding:3px 11px;border-radius:99px;border:1px solid;font-size:12px;white-space:nowrap}
+.ntm{width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--muted);font-size:21px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;margin:-6px -8px -6px 0}
+.ntm:hover{background:var(--surface)}
+.nthd{font-size:12px;color:var(--muted);margin-top:2px}
+.ntb{margin-top:6px;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.ntmnu button{min-height:44px}
+
+.ntc.free{padding:1px 11px;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.ntsr.free{border-top:1px dashed var(--line);margin-top:4px}
+.ntdh{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:44px;margin:12px 0 8px;padding:0 14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.ntcv{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-3px 4px 0 0;transition:transform .15s}.ntcv.up{transform:rotate(225deg);margin-top:3px}

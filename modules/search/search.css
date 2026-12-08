@@ -1,0 +1,15 @@
+/* Module: Tìm kiếm — CSS riêng (tiền tố .sr) */
+#srBg{z-index:95}
+.srs{max-height:88vh;display:flex;flex-direction:column}
+.srq{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.srq input{flex:1;min-width:0;height:44px;font-size:15px}.srq .ghost{min-height:44px;padding:0 16px}
+#srR{overflow-y:auto;min-height:120px}
+.srh{padding:14px 4px;font-size:13px;color:var(--muted)}
+.srg{font-size:12px;font-weight:700;color:var(--muted);margin:12px 2px 6px}
+.srr{display:block;width:100%;text-align:left;background:var(--soft);border:0;border-radius:12px;padding:10px 12px;margin-bottom:6px;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.srr:active{background:var(--line)}
+.srt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
+.srb{padding:1px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:12px;font-weight:700}
+.srp,.srd{font-size:12px;color:var(--muted)}
+.srx{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.srx em{font-style:normal;color:var(--muted)}
+.srx mark{background:color-mix(in srgb,var(--accent) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
