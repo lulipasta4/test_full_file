@@ -26,6 +26,7 @@
       try{
         if(!m||!m.id||typeof m.mount!=="function")throw new Error("module thiếu id hoặc mount()");
         if(loaded.has(m.id))throw new Error("trùng id module: "+m.id);
+        if(m.tab===false){m.mount(null);loaded.add(m.id);return}   /* module không có tab riêng (Note, Tìm kiếm...) */
         const pid="mod-"+m.id,
               btn=document.createElement("button"),
               panel=document.createElement("section");

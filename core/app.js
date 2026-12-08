@@ -17,6 +17,7 @@ S.cfg=Object.assign({scheme:"auto",follow:"view",eod:true,eodT:"17:00"},S.cfg||{
 let mig=false;
 S.projects.forEach(p=>{p.ms=(p.ms||[]).map(m=>({id:m.id,k:m.k==="shot"?"nap":m.k,d:m.d||"",t:m.t!==undefined?m.t:(m.n||""),n:m.t!==undefined?(m.n||""):"",st:m.st==="done"?"done":"doing",rec:m.rec||"",kr:m.kr||"",sub:m.sub||"extra",fb:m.fb||"",rm:m.rm||"",rmt:m.rmt||"",rmf:!!m.rmf,eodf:m.eodf||""}))});
 (S.tasks||[]).forEach(t=>{const p=S.projects.find(x=>x.id===t.pid);if(p){p.ms.push({id:t.id,k:"check",d:t.due||"",t:t.t||"",n:t.note||"",st:t.st==="done"?"done":"doing",rec:"",kr:""});mig=true}});S.tasks=[];
+window.AppHooks={projBar:[],projPage:[]};  /* module gắn thêm nút / trang vào trang dự án */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}snap()};
 /* IndexedDB nhỏ: chia sẻ dữ liệu với service worker (nhắc khi app đóng, nút Đã xong trên thông báo) */
 const idb=(m,k,v)=>new Promise(res=>{try{const q=indexedDB.open("hauky",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onerror=()=>res(null);
@@ -76,7 +77,7 @@ function row(it,pid,gd){
  if(editId===it.id)return editHTML(it,pid);
  const d=dn(it),nap=it.k==="nap",hasR=it.rm&&it.rmt,fb=it.sub==="fb",rc=fb?it.fb:it.rec,
   meta=(it.kr?`<span>한국 일정 ${fmt(it.kr)}</span>`:"")+(rc?`<span>${fb?"FB date":"입고"} ${fmt(rc)}</span>`:"");
- return `<div class="tk${d?" fin":""}${it.red?" red":""}" style="--c:${col(pid)}"><div class="th">
+ return `<div class="tk${d?" fin":""}${it.red?" red":""}" data-mid="${it.id}" style="--c:${col(pid)}"><div class="th">
  <button class="stb${d?" on":""}" aria-label="${d?"Done. Bấm để chuyển về Doing":"Doing. Bấm để chuyển sang Done"}" onclick="tog('${pid}','${it.id}')">${d?"✓":""}</button>
  <span class="bd k${it.red?" red":""}">${LAB[it.k]}</span>${nap?`<span class="bd s">${SUBL[it.sub]}</span>`:""}
  ${hasR?`<span class="rmc">🔔 ${it.rmt} - ${fmt(it.rm)}</span>`:""}<div class="mn"><button class="mb" aria-label="Tùy chọn" onclick="openMenu(this,'${pid}','${it.id}')">⋮</button></div></div>
@@ -209,7 +210,7 @@ function goCal(iso){const d=new Date(iso+"T00:00");cur=new Date(d.getFullYear(),
 function addProject(){const used=act().map(p=>col(p.id));
  S.projects.push({id:uid(),name:"Dự án mới",st:"active",color:PALETTE.find(c=>!used.includes(c))||PALETTE[S.projects.length%PALETTE.length],icon:pad(Math.floor(Math.random()*NI)+1),ms:[]});save();render()}
 function delProj(id){if(armed!==id){armed=id;renderArch();return}
- S.tasks=S.tasks.filter(t=>t.pid!==id);S.projects=S.projects.filter(p=>p.id!==id);armed=null;save();render()}
+ S.tasks=S.tasks.filter(t=>t.pid!==id);S.notes=(S.notes||[]).filter(n=>n.pid!==id);S.projects=S.projects.filter(p=>p.id!==id);armed=null;save();render()}
 
 /* sheet sửa dự án (bấm giữ) */
 function openSheet(id){shP=id;shArmed=false;$("sheet").hidden=false;fillSheet();$("shName").value=S.projects.find(p=>p.id===id).name}
@@ -287,7 +288,9 @@ function todoHTML(p,its){
 function togDone(){pjDone=!pjDone;renderProj()}
 function renderProj(){
  const p=S.projects.find(x=>x.id===curP),its=itemsOf(p),c=col(p.id);
- $("proj").innerHTML=`<button class="ghost" onclick="openP(null)">‹ Danh sách dự án</button>
+ const bar=`<div class="pbar"><button class="ghost" onclick="openP(null)">‹ Danh sách dự án</button>${AppHooks.projBar.map(f=>f(p)).join("")}</div>`,pg=AppHooks.projPage.map(f=>f(p)).find(Boolean);
+ if(pg){$("proj").innerHTML=bar+pg.html;if(pg.after)pg.after();return}
+ $("proj").innerHTML=bar+`
  <div class="phead" style="--c:${c}">${dotH(p,1)}<input class="nm" value="${esc(p.name)}" aria-label="Tên dự án" oninput="setP2('${p.id}',this.value)"><button class="ghost" onclick="openSheet('${p.id}')">✎ Màu và biểu tượng</button>
  <label>Trạng thái <select aria-label="Trạng thái dự án" onchange="setP('${p.id}','st',this.value)"><option value="active" selected>Đang làm</option><option value="done">Đã xong, chuyển vào lưu trữ</option></select></label></div>
  <div class="addw">${pgOpen?`<div class="addbox">${formHTML("pg",false,true,"togPg()")}</div>`:`<button class="btn" onclick="togPg()">+ Thêm task</button>`}</div>
