@@ -1,0 +1,3 @@
+/* CSS dùng chung cho hệ thống module (không chứa CSS riêng của chức năng nào) */
+nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+.modwarn{background:color-mix(in srgb,var(--red) 12%,var(--surface));color:var(--red);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13px;font-weight:600}

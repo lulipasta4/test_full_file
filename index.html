@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lịch hậu kỳ</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7E7639">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/modules.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="spt" id="spMonth"></div></div>
+<div class="wrap">
+<div class="hd"><h1><img class="logo" src="logo.jpg" alt="">Lịch hậu kỳ</h1><button class="ghost gear" aria-label="Cài đặt" onclick="openSet()">⚙</button></div>
+<p class="sub">Bấm vào thẻ dự án để ẩn hoặc hiện trên lịch. Bấm giữ thẻ dự án để đổi tên, màu, biểu tượng hoặc xóa.</p>
+<div class="pjs" id="pjs"></div>
+<div class="due" id="dueBar" hidden></div>
+<nav role="tablist">
+ <button role="tab" aria-selected="true" data-t="calp">Lịch tháng</button>
+ <button role="tab" aria-selected="false" data-t="tasks">Theo dự án</button>
+ <button role="tab" aria-selected="false" data-t="archp">Lưu trữ</button>
+</nav>
+<section class="panel on" id="calp">
+ <div class="calhead"><button class="ghost" onclick="calGo(-1)">‹</button><h2 id="calTitle"></h2><button class="ghost" onclick="calToday()">Hôm nay</button><button class="ghost" onclick="calGo(1)">›</button></div>
+ <div class="cal" id="cal"></div>
+ <div class="legend">
+  <span><i class="t t-jong" style="--c:#6A767B">종</i>종편</span><span><i class="t t-mix" style="--c:#6A767B">믹</i>믹싱</span><span><i class="t t-gmix" style="--c:#6A767B">가</i>가믹싱</span><span><i class="t t-dir" style="--c:#6A767B">감</i>감독 컨펌</span><span><i class="t t-ott" style="--c:#6A767B">OTT</i>OTT 컨펌</span><span><i class="t t-nap" style="--c:#6A767B">납</i>납품</span><span><i class="t t-check" style="--c:#6A767B">체</i>체크</span><span><i class="t t-nap red" style="--c:#6A767B">납</i>일정 동일</span>
+ </div>
+ <div class="detail" id="detail"></div>
+</section>
+<section class="panel" id="tasks">
+ <div class="add" id="addp"><button class="ghost" onclick="addProject()">+ Thêm dự án mới</button></div>
+ <div class="cols" id="cols"></div>
+ <div id="proj" hidden></div>
+</section>
+<section class="panel" id="archp">
+ <p class="sub" style="margin-top:0">Dự án đã xong không hiện trên lịch. Khôi phục để đưa về lại đang làm.</p>
+ <div class="cols" id="arch"></div>
+</section>
+</div>
+
+<div class="bg" id="sheet" hidden onclick="if(event.target===this)closeSheet()"><div class="sheet" role="dialog" aria-label="Sửa dự án">
+ <h3>Sửa dự án</h3>
+ <input id="shName" aria-label="Tên dự án" oninput="shRename(this.value)">
+ <div class="lbl">Màu</div><div class="sws" id="shCol"></div>
+ <div class="lbl">Biểu tượng</div><div class="sws" id="shIco"></div>
+ <div class="acts"><button class="ghost" onclick="shArchive()">Chuyển vào lưu trữ</button><button class="ghost" id="shDel" onclick="shDelete()">Xóa dự án</button><button class="btn" onclick="closeSheet()">Xong</button></div>
+</div></div>
+
+<div class="bg" id="dpBg" hidden onclick="if(event.target===this)dpClose()"><div class="sheet" role="dialog" aria-label="Chọn ngày">
+ <div class="dph"><button class="ghost" onclick="dpNav(-12)" aria-label="Năm trước">«</button><button class="ghost" onclick="dpNav(-1)" aria-label="Tháng trước">‹</button><b id="dpT"></b><button class="ghost" onclick="dpNav(1)" aria-label="Tháng sau">›</button><button class="ghost" onclick="dpNav(12)" aria-label="Năm sau">»</button></div>
+ <div class="dpg" id="dpG"></div>
+ <div class="acts"><button class="ghost" onclick="dpPick('')">Xóa ngày</button><button class="ghost" onclick="dpPick(ymd(new Date()))">Hôm nay</button><button class="btn" onclick="dpClose()">Đóng</button></div>
+</div></div>
+<div class="bg" id="setBg" hidden onclick="if(event.target===this)this.hidden=true"><div class="sheet" role="dialog" aria-label="Cài đặt"><h3>Cài đặt</h3>
+ <div class="lbl">Chế độ sáng / tối</div><select id="stScheme" onchange="setCfg('scheme',this.value)"><option value="auto">Theo thiết bị</option><option value="light">Sáng</option><option value="dark">Tối</option></select>
+ <div class="lbl">Màu giao diện theo</div><select id="stFollow" onchange="setCfg('follow',this.value)"><option value="view">Tháng đang xem trên lịch</option><option value="now">Tháng hiện tại</option></select>
+ <div class="lbl">Nhắc cuối ngày</div>
+ <div class="eodrow"><select id="stEod" aria-label="Bật hoặc tắt nhắc cuối ngày" onchange="setEod('eod',this.value==='1')"><option value="1">Bật</option><option value="0">Tắt</option></select><input type="time" id="stEodT" aria-label="Giờ nhắc cuối ngày" onchange="setEod('eodT',this.value||'17:00')"></div>
+ <p class="sub" style="margin:8px 0 0;font-size:11.5px">Đến giờ này mà mục của hôm nay chưa Done, app sẽ nhắc kèm hai nút Đã xong và Dời.</p>
+ <div class="acts" style="margin-top:8px;justify-content:flex-start"><button class="ghost" onclick="testEod()">Gửi thử thông báo</button></div>
+ <div class="lbl">Sao lưu dữ liệu</div><div class="acts" style="margin-top:0;justify-content:flex-start"><button class="ghost" onclick="exportData()">Xuất file sao lưu</button><button class="ghost" onclick="$('impF').click()">Nhập từ file</button><input type="file" id="impF" accept=".json,application/json" hidden onchange="importData(this)"></div>
+ <p class="sub" style="margin:10px 0 0;font-size:11.5px">Dữ liệu chỉ lưu trong trình duyệt của máy này. Nên xuất file sao lưu định kỳ, nhất là trước khi xóa dữ liệu trình duyệt hoặc đổi máy.</p>
+ <div class="acts"><button class="ghost" onclick="$('setBg').hidden=true;showSplash()">Xem lại ảnh mở đầu</button><button class="btn" onclick="$('setBg').hidden=true">Xong</button></div>
+</div></div>
+
+<div class="bg" id="eodBg" hidden><div class="sheet" role="alertdialog" aria-label="Task chưa hoàn thành"><h3>🚨 Còn task chưa hoàn thành</h3><div id="eodL"></div><div class="acts"><button class="ghost" onclick="$('eodBg').hidden=true">Để sau</button></div></div></div>
+
+<script src="core/app.js"></script>
+<script src="modules/index.js"></script>
+<script src="core/modules.js"></script>
+</body>
+</html>
