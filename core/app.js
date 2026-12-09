@@ -17,8 +17,8 @@ S.cfg=Object.assign({scheme:"auto",follow:"view",eod:true,eodT:"17:00"},S.cfg||{
 let mig=false;
 S.projects.forEach(p=>{p.ms=(p.ms||[]).map(m=>({id:m.id,k:m.k==="shot"?"nap":m.k,d:m.d||"",t:m.t!==undefined?m.t:(m.n||""),n:m.t!==undefined?(m.n||""):"",st:m.st==="done"?"done":"doing",rec:m.rec||"",kr:m.kr||"",sub:m.sub||"extra",fb:m.fb||"",rm:m.rm||"",rmt:m.rmt||"",rmf:!!m.rmf,eodf:m.eodf||""}))});
 (S.tasks||[]).forEach(t=>{const p=S.projects.find(x=>x.id===t.pid);if(p){p.ms.push({id:t.id,k:"check",d:t.due||"",t:t.t||"",n:t.note||"",st:t.st==="done"?"done":"doing",rec:"",kr:""});mig=true}});S.tasks=[];
-window.AppHooks={projBar:[],projPage:[]};  /* module gắn thêm nút / trang vào trang dự án */
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}snap()};
+window.AppHooks={projBar:[],projPage:[],save:[],live:null,hydrate:null,badges:null};  /* module gắn thêm nút / trang vào trang dự án */
+const save=()=>{AppHooks.save.forEach(f=>{try{f()}catch(e){console.error(e)}});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}snap()};   /* hook save: module (Note) chạy trước khi ghi để không cần ghi 2 lần */
 /* IndexedDB nhỏ: chia sẻ dữ liệu với service worker (nhắc khi app đóng, nút Đã xong trên thông báo) */
 const idb=(m,k,v)=>new Promise(res=>{try{const q=indexedDB.open("hauky",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onerror=()=>res(null);
  q.onsuccess=()=>{const db=q.result,tx=db.transaction("kv",m==="get"?"readonly":"readwrite"),st=tx.objectStore("kv"),r=m==="get"?st.get(k):st.put(v,k);tx.oncomplete=()=>{db.close();res(m==="get"?r.result:true)};tx.onerror=()=>res(null)}}catch(e){res(null)}});
@@ -31,6 +31,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function cleanNode(n){let o="";n.childNodes.forEach(c=>{
  if(c.nodeType===3){o+=esc(c.nodeValue.replace(/\u200b/g,""));return}if(c.nodeType!==1)return;
  const t=c.tagName;if(t==="BR"){o+="<br>";return}
+ if(t==="SPAN"&&c.dataset&&c.dataset.nid){o+=`<span class="nlk" data-nid="${esc(c.dataset.nid)}"${c.dataset.wait?' data-wait="1"':""}></span>`;return}   /* chip @note: chỉ lưu ID, chữ hiện theo note */
  let x=cleanNode(c);if(t==="DIV"||t==="P"){o+=(o&&!o.endsWith("<br>")?"<br>":"")+x;return}
  const st=c.style||{},fw=st.fontWeight==="bold"||st.fontWeight==="bolder"?700:(/^\d+$/.test(st.fontWeight||"")?+st.fontWeight:0),
   b=t==="B"||t==="STRONG"||fw>=700,i=t==="I"||t==="EM"||st.fontStyle==="italic",td=String(st.textDecorationLine||st.textDecoration||""),
@@ -79,9 +80,9 @@ function row(it,pid,gd){
   meta=(it.kr?`<span>한국 일정 ${fmt(it.kr)}</span>`:"")+(rc?`<span>${fb?"FB date":"입고"} ${fmt(rc)}</span>`:"");
  return `<div class="tk${d?" fin":""}${it.red?" red":""}" data-mid="${it.id}" style="--c:${col(pid)}"><div class="th">
  <button class="stb${d?" on":""}" aria-label="${d?"Done. Bấm để chuyển về Doing":"Doing. Bấm để chuyển sang Done"}" onclick="tog('${pid}','${it.id}')">${d?"✓":""}</button>
- <span class="bd k${it.red?" red":""}">${LAB[it.k]}</span>${nap?`<span class="bd s">${SUBL[it.sub]}</span>`:""}
+ <span class="bd k${it.red?" red":""}">${LAB[it.k]}</span>${nap?`<span class="bd s">${SUBL[it.sub]}</span>`:""}${AppHooks.badges?AppHooks.badges(it):""}
  ${hasR?`<span class="rmc">🔔 ${it.rmt} - ${fmt(it.rm)}</span>`:""}<div class="mn"><button class="mb" aria-label="Tùy chọn" onclick="openMenu(this,'${pid}','${it.id}')">⋮</button></div></div>
- <div class="tt" data-pid="${pid}" data-id="${it.id}">${SCH.includes(it.k)?(esc(epLabel(plain(it.t)))||"—"):(chipH(it.t)||"—")}</div>`+
+ <div class="tt" data-pid="${pid}" data-id="${it.id}">${SCH.includes(it.k)?(esc(epLabel(plain(it.t)))||"—"):((AppHooks.live?AppHooks.live(chipH(it.t),it.id):chipH(it.t))||"—")}</div>`+
  (it.d&&it.d!==gd?`<div class="sd1">날짜 ${fmt(it.d)}</div>`:"")+
  (nap&&meta?`<hr class="dv"><div class="sd">${meta}</div>`:"")+
  (it.note?`<div class="nb"><div class="nl">Note</div><div class="nt">${it.note}</div><button class="more" hidden onclick="moreNote(this)">Xem thêm</button></div>`:"")+`</div>`}
@@ -147,7 +148,7 @@ const rt=(id,h,ph)=>`<div class="rt"><div class="rtb"><span class="stp"><button 
  `<button type="button" ${NP} onclick="rtBold()" aria-label="In đậm"><b>B</b></button><button type="button" ${NP} onclick="fmtC('italic')" aria-label="In nghiêng"><i>I</i></button><button type="button" ${NP} onclick="fmtC('underline')" aria-label="Gạch chân"><u>U</u></button><button type="button" ${NP} onclick="fmtC('strikeThrough')" aria-label="Gạch ngang (취소선)"><s>S</s></button>`+
  `<button type="button" class="ac" ${NP} onclick="rtPal(this)" aria-label="Màu chữ">A<i></i></button><button type="button" ${NP} onclick="fmtC('removeFormat')" aria-label="Xóa định dạng">Tx</button></div>`+
  `<div class="rtp" hidden>`+RC.map(c=>`<button type="button" class="cs" ${NP} style="background:${c}" onclick="fmtC('foreColor','${c}');this.closest('.rt').style.setProperty('--ac','${c}');rtPal(this)" aria-label="Màu chữ ${c}"></button>`).join("")+`</div>`+
- `<div class="rte" id="${id}" contenteditable="true" data-ph="${ph}">${h}</div></div>`;
+ `<div class="rte" id="${id}" contenteditable="true" data-ph="${ph}">${/T$/.test(id)&&AppHooks.hydrate?AppHooks.hydrate(h):h}</div></div>`;
 /* lưu vùng chọn trong ô nhập để các nút (kể cả ô số, ô chọn) áp dụng đúng chỗ */
 let rtR=null,rtE=null;
 document.addEventListener("selectionchange",()=>{const s=getSelection();if(!s.rangeCount)return;const n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),ed=e&&e.closest&&e.closest(".rte");if(!ed)return;
