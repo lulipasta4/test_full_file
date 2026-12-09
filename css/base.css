@@ -174,10 +174,14 @@ body{transition:background-color .4s,color .4s;border-top:6px solid var(--accent
 
 /* Theo dự án: bảng lịch tham khảo */
 .sch{overflow-x:auto;border-radius:12px;-webkit-overflow-scrolling:touch}
-.sch table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px;background:var(--surface);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.sch table{width:100%;min-width:max-content;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:12.5px;background:var(--surface);border-top:1px solid var(--line);border-left:1px solid var(--line)}
 .sch th,.sch td{padding:7px 3px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
 .sch thead th{background:var(--ink);color:var(--bg);font-weight:800;font-size:12px;padding:8px 3px;line-height:1.25;border-color:rgba(128,128,128,.4)}
 .sch th.sn0{width:21%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* lịch dài ngang: cột tên tập cố định bên trái, các cột còn lại kéo trái phải */
+.sch th.sn0,.sch th.sn{position:sticky;left:0;z-index:2;min-width:64px;max-width:120px;box-shadow:2px 0 0 var(--line)}
+.sch th.sn0{z-index:3}
+.sch thead th:not(.sn0),.sch td{min-width:96px}
 .sch th.sn{font-weight:800;font-size:13px;overflow-wrap:anywhere;background:var(--surface)}
 .sdt{display:flex;flex-wrap:wrap;gap:3px 4px;justify-content:center;align-items:center}
 .dv2{font-weight:800;font-size:13px;white-space:nowrap}
@@ -198,3 +202,6 @@ s>.cp{text-decoration:line-through;opacity:.55}
 .flash{animation:flashbg 1.8s ease-out}
 .hdb{display:flex;gap:8px}
 .pbar .ghost{min-height:44px;padding:0 16px}
+
+/* thẻ công việc: nhãn "đợi ..." khi liên kết note chưa Đã OK */
+.bd.wait{border:1px solid var(--amber);color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,transparent);font-weight:700;max-width:46%;overflow:hidden;text-overflow:ellipsis}
