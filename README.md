@@ -51,3 +51,14 @@ Mọi đường dẫn trong app là tương đối nên chạy được ở bấ
 - Thanh định dạng: cỡ chữ (− / ô số / +), độ đậm nhạt (Nhạt, Thường, Vừa, Dày), B, I, U, S (gạch ngang), màu chữ, Tx (xóa định dạng).
 - Nhắc cuối ngày: ⚙ Cài đặt → "Nhắc cuối ngày" (bật/tắt, đổi giờ, gửi thử thông báo). Mặc định 17:00. Mỗi mục chỉ nhắc 1 lần mỗi ngày. Mục tạo sau giờ nhắc của hôm nay thì không nhắc ngay.
 - Thông báo khi app ở nền chỉ chạy khi trình duyệt còn giữ app; nhắc nền (kể cả khi đóng app) phụ thuộc Chrome nên không đảm bảo đúng giờ.
+
+## Note, @, Tìm kiếm, ADD có shot code
+- **Note** (Theo dự án → nút Note): gõ `[` trong tên để gắn shot; chip giữ dạng "Shot – PIPELINE – status" và status đọc live từ Counting. `[chữ]` không khớp shot nào thì thành chip chữ. Menu ⋮: Sửa, Xóa, Done (xuống mục Done · N).
+- **Đồng bộ Note ⇄ Counting**: shot wip → fin (đủ tất cả shot được tag) thì note thành "Đã OK"; shot fin → wip thì note thành "Sửa". Đổi trạng thái note bằng tay không đổi Counting. Quy tắc nằm ở `NT_RULES` và `ntAutoStatus` trong `modules/notes/notes.js`.
+- Nút **Counting: wip → fin** trên thẻ note (hộp xác nhận, tick từng shot) và **Mở task**.
+- **@ trong task**: gõ `@` trong ô nội dung task để gắn note (chip lưu theo ID). Chạm chip trong ô soạn để bật "đợi OK"; thẻ task hiện nhãn "đợi …" đến khi note thành Đã OK. Nút ▾ trên chip bung nội dung note.
+- **Ô Note đầu mỗi project** trong Counting: gõ `@` để gắn note; hiện "@ Tên note" và nội dung bên dưới.
+- **ADD (Counting)**: COMP có Note; MATTE/MM có Shot code + Note; ROTO có bảng Shot code | Frame | Note. Mã được ghi vào pipeline với status WORK, đổi status ở UPDATE → 재변경. Chỉnh ô nhập theo pipeline ở `SC_EXTRA` trong `counting.js`.
+- **Tìm kiếm** (🔍 đầu trang): nội dung task, note của task, tên và nội dung Note, không cần gõ dấu.
+- Bảng lịch tham khảo: cột tên tập cố định, các cột còn lại kéo ngang.
+- `modules/index.js`: Counting phải đứng trước Notes.
