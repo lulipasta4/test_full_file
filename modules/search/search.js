@@ -13,7 +13,7 @@ const srMark=(txt,toks)=>{/* tô sáng từ khóa trong đoạn trích (so khớ
  return(a>0?"…":"")+h+(b<txt.length?"…":"")};
 function srRun(q){const toks=srNz(q).split(/\s+/).filter(Boolean),out=[];if(!toks.length)return{toks,out};
  const ok=s=>{const n=srNz(s);return toks.every(t=>n.includes(t))};
- S.projects.forEach(p=>{(p.ms||[]).forEach(m=>{const t=plain(m.t),n=plain(m.n),all=LAB[m.k]+" "+t+" "+n;
+ S.projects.forEach(p=>{(p.ms||[]).forEach(m=>{const t=(window.NotesAPI?NotesAPI.plainT(m.t):plain(m.t)),n=plain(m.n),all=LAB[m.k]+" "+t+" "+n;
   if(!ok(all))return;const inT=ok(t)||ok(LAB[m.k]+" "+t);
   out.push({type:"task",pid:p.id,id:m.id,d:m.d,title:t||LAB[m.k],kind:LAB[m.k],txt:inT?t:n,from:inT?"":"Note của task",done:m.st==="done"})})});
  if(window.NotesAPI)NotesAPI.all().forEach(n=>{const nm=NotesAPI.nameText(n.nm),all=nm+" "+(n.body||"")+" "+(n.st||"");if(!ok(all))return;

@@ -37,3 +37,24 @@
 .ntsr.free{border-top:1px dashed var(--line);margin-top:4px}
 .ntdh{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:44px;margin:12px 0 8px;padding:0 14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .ntcv{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-3px 4px 0 0;transition:transform .15s}.ntcv.up{transform:rotate(225deg);margin-top:3px}
+
+/* ---- hàng nút trên thẻ note, "Được dùng ở", hộp thoại ---- */
+.ntacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ntacts .ghost{min-height:44px;padding:0 16px;font-size:13px;font-weight:700}
+.ntuse{display:block;min-height:44px;margin:2px 0 -4px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;text-align:left}
+#ntDlg{z-index:96}#ntDlgB{max-height:88vh;overflow-y:auto}
+.ntck{display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;cursor:pointer}.ntck input{width:22px;height:22px;flex:none}
+.ntrow{display:block;width:100%;text-align:left;min-height:44px;margin-bottom:6px;padding:9px 12px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.ntrow span{color:var(--muted);font-size:12px}
+/* ---- chip @note trong task / ô Note của Counting ---- */
+.nlk{--nc:var(--muted);display:inline-block;vertical-align:baseline;margin:1px 2px;padding:1px 10px;border-radius:99px;border:1px solid color-mix(in srgb,var(--nc) 55%,transparent);background:color-mix(in srgb,var(--nc) 16%,var(--surface));color:color-mix(in srgb,var(--nc) 78%,var(--ink));font-size:.92em;font-weight:700;line-height:1.6;cursor:pointer;white-space:normal}
+.nlk.doing{--nc:#3E6FB0}.nlk.ok{--nc:#5E8A5A}.nlk.fix{--nc:#D9822B}.nlk.resend{--nc:#C8553D}.nlk.wait{--nc:#C5993E}.nlk.recv{--nc:#3C8D93}.nlk.omit{--nc:#7A8794}
+.nlk.gone{font-style:italic;font-weight:500;cursor:default}.nlk.ed{cursor:pointer}.nlk.ed[data-wait]{outline:2px solid var(--amber);outline-offset:1px}
+.nlx{width:32px;height:32px;margin:0 2px;border:0;border-radius:50%;background:var(--surface);color:var(--muted);font-size:13px;cursor:pointer;vertical-align:middle;padding:0}
+.nlwt{display:inline-block;margin:0 2px;padding:0 8px;border-radius:99px;border:1px solid var(--amber);color:var(--amber);font-size:11px;font-weight:700}
+.nlb{display:block;margin:4px 0 4px 6px;padding:6px 10px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0;font-size:13px;font-weight:500;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.nlb[hidden]{display:none}
+.ntref{margin:6px 0}.ntrh{display:block;width:100%;text-align:left;min-height:36px;padding:4px 0;border:0;background:none;color:color-mix(in srgb,var(--nc,var(--ink)) 85%,var(--ink));font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.ntrh.doing{--nc:#3E6FB0}.ntrh.ok{--nc:#5E8A5A}.ntrh.fix{--nc:#D9822B}.ntrh.resend{--nc:#C8553D}.ntrh.wait{--nc:#C5993E}.ntrh.recv{--nc:#3C8D93}.ntrh.omit{--nc:#7A8794}
+.ntrb{margin:0 0 4px 2px;padding:2px 0 2px 10px;border-left:3px solid var(--accent);font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.ntref.gone{font-size:12px;font-style:italic;color:var(--muted)}
+/* ---- ô gợi ý @ ---- */
+#ntMn{position:fixed;z-index:98;max-height:300px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:4px}#ntMn[hidden]{display:none}
+.ntmr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer}.ntmr.on,.ntmr:hover{background:var(--soft)}.ntmx{min-width:0;overflow-wrap:anywhere}.ntmr small{color:var(--muted);font-size:12px;flex:none}
+.ntmh{padding:6px 10px 4px;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);margin-top:2px}

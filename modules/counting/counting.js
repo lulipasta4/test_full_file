@@ -12,8 +12,8 @@ const SC=App.ns("sc",{tasks:[{id:"t_comp",name:"COMP",br:[{id:"b_comp",name:"com
   const g={};SC.batches.forEach(b=>{if(b.date>=q.start&&b.date<=q.end)(g[b.pid||""]=g[b.pid||""]||[]).push(b.id)});
   Object.keys(g).forEach(p=>nq.push({id:"q_"+uid(),name:q.name,start:q.start,end:q.end,pid:p,bids:g[p]}))});
  SC.quarters=nq;save()})();
-SC.cfg=SC.cfg||{};
-let R,scF={view:"project",hist:false,hp:"",open:{}},U={},scEd=null,an=null;
+SC.cfg=SC.cfg||{};SC.pn=SC.pn||{};   /* SC.pn[projectId] = ô Note đầu project: [{t:"chữ"}|{n:"noteId"}] */
+let R,scF={view:"project",hist:false,hp:"",open:{},pne:""},U={},scEd=null,an=null;
 const SCC={"WORK":"#3E6FB0","FINISH":"#5E8A5A","OMIT (후)":"#C5993E","OMIT (전)":"#8D5C2F","ON HOLD":"#7A8794"};
 /*ENGINE-START*/
 const STS=["WORK","FINISH","OMIT (후)","OMIT (전)","ON HOLD"],OTH=STS.slice(1);
@@ -30,7 +30,13 @@ function replay(evs){
  const mk=(bid,k)=>{const b=B[bid];return b.items[k]||(b.items[k]={n:0,u:{},ent:{},sh:{}})};
  const dup=(bid,tid,cd)=>Object.keys(B[bid].items).some(k=>k.startsWith(tid+"|")&&B[bid].items[k].sh[cd]);
  const step=ev=>{
-  if(ev.type==="add"){const b=B[ev.batchId]||(B[ev.batchId]={total:0,items:{}});b.total+=ev.total||0;for(const k in ev.items)mk(ev.batchId,k).n+=ev.items[k];return null}
+  if(ev.type==="add"){const seen=new Set();
+    for(const k in(ev.codes||{})){const tid=k.split("|")[0],L=ev.codes[k]||[];
+     if(L.length>(ev.items[k]||0))return"Số Shot Code nhiều hơn số lượng ("+cellName(tid,k.split("|")[1])+")";
+     for(const x of L){if(seen.has(k+"#"+x.c)||(B[ev.batchId]&&dup(ev.batchId,tid,x.c)))return"Shot Code đã ghi nhận: "+x.c;seen.add(k+"#"+x.c)}}
+    const b=B[ev.batchId]||(B[ev.batchId]={total:0,items:{},tn:{}});b.total+=ev.total||0;for(const k in ev.items)mk(ev.batchId,k).n+=ev.items[k];
+    for(const k in(ev.codes||{}))ev.codes[k].forEach(x=>{mk(ev.batchId,k).sh[x.c]={st:"WORK",link:"",omit:"",note:"",frame:x.f||"",rn:x.n||"",hist:[{ev:ev.id,from:"(ADD)",to:"WORK"}]}});
+    for(const t in(ev.tnote||{}))if(ev.tnote[t])((b.tn=b.tn||{})[t]=b.tn[t]||[]).push(ev.tnote[t]);return null}
   const b=B[ev.batchId];if(!b)return"Chưa có đợt nhận (ADD) cho ngày này";
   if(ev.type==="chg"){const seen=new Set();let any=false;
    for(const bid in ev.parts){const p=ev.parts[bid];if(!p.n)continue;any=true;const c=b.items[K(ev.tid,bid)];
@@ -91,6 +97,22 @@ function evSum(e){const d=(scD(bDate(e.batchId))||"?")+" · "+pn(bPid(e.batchId)
  if(e.type==="chg")return d+" · "+e.status+" · "+tName(e.tid)+": "+Object.keys(e.parts).filter(b=>e.parts[b].n).map(b=>(b==="_"?"":bName(e.tid,b)+" ")+e.parts[b].n).join(", ");
  if(e.type==="rechg")return d+" · "+e.moves.map(m=>m.code).join(", ")+" → "+e.to;
  return d+" · Gán "+e.codes.join(", ")+" ("+cellName(e.tid,e.bid)+" · "+e.status+")"}
+/* ---- API cho module khác (Note...): shot = project|pipeline|code; nguồn status duy nhất là Counting ---- */
+const scLab=st=>st==="WORK"?"wip":st==="FINISH"?"fin":String(st||"").toLowerCase();
+let scShC={k:"",v:{}};
+function scShots(){const k=SC.events.map(e=>e.id+(e.edited||"")).join(",")+"|"+SC.batches.length;if(scShC.k===k)return scShC.v;
+ const R2=replay(SC.events),out={};
+ SC.batches.filter(b=>R2.B[b.id]).slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(b=>{const it=R2.B[b.id].items;
+  for(const key in it){const [tid,cb]=key.split("|"),c=it[key];for(const code in c.sh){const id=(b.pid||"")+"|"+tid+"|"+code;
+   out[id]={id,pid:b.pid||"",tid,cb,code,pipe:tName(tid).toUpperCase(),st:c.sh[code].st,lab:scLab(c.sh[code].st),bid:b.id,date:b.date}}}});
+ scShC={k,v:out};return out}
+/* đổi status nhiều shot cùng lúc (tạo thao tác 재변경 trong History, có kiểm tra phụ thuộc như UPDATE) */
+function scSetStatus(ids,toLab){const to=toLab==="fin"?"FINISH":"WORK",all=scShots(),by={};
+ ids.forEach(id=>{const x=all[id];if(x&&x.lab!==toLab)(by[x.bid]=by[x.bid]||[]).push(x)});
+ const evs=Object.keys(by).map(bid=>mkEv({batchId:bid,type:"rechg",moves:by[bid].map(x=>({tid:x.tid,bid:x.cb,code:x.code})),to,link:"",omit:"",note:"Đổi từ Note"}));
+ if(!evs.length)return{ok:false,msg:"Không có shot nào cần đổi."};
+ let msg="";const ok=scCommit([...SC.events,...evs],evs.map(e=>e.id),m=>{msg=m});return{ok,msg}}
+window.SCAPI={shots:scShots,shot:id=>scShots()[id]||null,lab:scLab,setStatus:scSetStatus};
 /* ---- tiện ích giao diện ---- */
 const scD=i=>i?(+i.slice(8))+"/"+(+i.slice(5,7))+"/"+i.slice(0,4):"";
 const pv=v=>v==="_"?"":(v||"");
@@ -119,11 +141,11 @@ function tasksOf(bid){const by={};Object.keys(R.B[bid].items).forEach(k=>{const[
  const ord=SC.tasks.map(t=>t.id).filter(t=>by[t]);Object.keys(by).forEach(t=>{if(!ord.includes(t))ord.push(t)});
  return ord.map(tid=>{const t=scT(tid);return[tid,by[tid].sort((x,y)=>(t?t.br.findIndex(q=>q.id===x[0]):0)-(t?t.br.findIndex(q=>q.id===y[0]):0))]})}
 /* chi tiết (code / date / link / note) của 1 status trong 1 ô; WORK không có chi tiết */
-function dInfo(c,s){if(s==="WORK")return[];const o=[];
- Object.keys(c.sh).filter(k=>c.sh[k].st===s).forEach(k=>o.push({code:k,omit:c.sh[k].omit,link:c.sh[k].link,note:c.sh[k].note}));
+function dInfo(c,s){const o=[];
+ Object.keys(c.sh).filter(k=>c.sh[k].st===s).forEach(k=>o.push({code:k,frame:c.sh[k].frame,rn:c.sh[k].rn,omit:c.sh[k].omit,link:c.sh[k].link,note:c.sh[k].note}));
  (c.ent[s]||[]).filter(e=>e.n>0&&(e.link||e.omit||e.note)).forEach(e=>o.push({n:e.n,omit:e.omit,link:e.link,note:e.note}));return o}
 const kv2=(k,v)=>`<div class="sck">${k}</div><div class="scv">${v}</div>`;
-const dtH=A=>`<div class="scdt">`+A.map(x=>`<div class="scdi">`+(x.code?kv2("code",esc(x.code)):kv2("shot",x.n+" shot chưa định danh"))+(x.omit?kv2("date",scD(x.omit)):"")+(x.link?kv2("link",esc(x.link)):"")+(x.note?kv2("note",esc(x.note)):"")+`</div>`).join("")+`</div>`;
+const dtH=A=>`<div class="scdt">`+A.map(x=>`<div class="scdi">`+(x.code?kv2("code",esc(x.code)):kv2("shot",x.n+" shot chưa định danh"))+(x.frame?kv2("frame",esc(x.frame)):"")+(x.rn?kv2("note · ADD",esc(x.rn)):"")+(x.omit?kv2("date",scD(x.omit)):"")+(x.link?kv2("link",esc(x.link)):"")+(x.note?kv2("note",esc(x.note)):"")+`</div>`).join("")+`</div>`;
 const numH=(key,n,A,red)=>A.length?chip(key,false,n,"num"+(red?" scred":"")):`<b class="scn${red?" scred":""}">${n}</b>`;
 const detOf=(key,A)=>A.length&&isOpen(key,false)?dtH(A):"";
 const brN=(tid,br)=>br==="_"?"(không nhánh)":esc(bName(tid,br));
@@ -133,12 +155,13 @@ function taskH(bid,tid,arr){
  const t=scT(tid),tot=arr.reduce((a,x)=>a+x[1].n,0),cnt=arr.reduce((a,x)=>a+cntOf(tid,x[1]),0),key=`t|${bid}|${tid}`;
  const head=`<div class="sctk"><span class="scbul"></span>${chip(key,true,esc(tName(tid)),"big")}<b class="sctot">${tot}</b><span class="sccnt">${t&&t.special==="matte"?"matte count":"count"}: <b>${cnt}</b></span></div>`;
  if(!isOpen(key,true))return `<div class="sctw">${head}</div>`;
- let body="";
+ const tn=(R.B[bid].tn||{})[tid];let body=tn?`<div class="sctn">Note: ${esc(tn.join(" · "))}</div>`:"";
  STS.forEach(s=>{
   const cells=arr.filter(x=>stat(x[1],s)>0);if(!cells.length)return;
   const sum=cells.reduce((a,x)=>a+stat(x[1],s),0),red=s.startsWith("OMIT"),single=cells.length===1&&cells[0][0]==="_",nm=s.toLowerCase();
   if(s==="WORK"){const k2=`w|${bid}|${tid}`;
-   body+=`<div class="scst">${single?`<span class="scsn">${nm}</span>`:chip(k2,true,nm,"")}<b class="scn">${sum}</b></div>`;
+   const wA=single?dInfo(cells[0][1],"WORK"):[],wk=`d|${bid}|${tid}|_|WORK|k`;
+   body+=`<div class="scst">${single?`<span class="scsn">${nm}</span>`:chip(k2,true,nm,"")}${single?numH(wk,sum,wA,false):`<b class="scn">${sum}</b>`}</div>`+(single?detOf(wk,wA):"");
    if(!single&&isOpen(k2,true))body+=`<div class="scbr">`+cells.map(([br,c])=>`<div class="scr"><span>${brN(tid,br)}</span><b class="scn">${stat(c,s)}</b></div>`).join("")+`</div>`;
    return}
   if(single){const A=dInfo(cells[0][1],s),dk=`d|${bid}|${tid}|_|${s}|k`;
@@ -191,6 +214,16 @@ function ovH(a){const F=scFm(),keys=Object.keys(a.cells).sort((x,y)=>cellIdx(x)-
   `<div class="ovl">Status</div><div class="ovg">${SB.map(s=>c(s.l,sbVal(a.sts,s.k),s.no?"hold":"")).join("")}</div>`+
   `<div class="ovt"><div><span>Total status</span><b>${ts}</b></div><small>total = ${fmTxt(tsn)}</small></div></div>`}
 
+/* ---- Note đầu project: gõ @ để gắn note, nội dung note hiện bên dưới ---- */
+const pnSeg=pid=>SC.pn[pid]||[];
+function pnViewH(pid){const L=pnSeg(pid);if(!L.length)return'<div class="scpe">Chưa có note. Bấm ✎ để ghi; gõ @ để gắn note.</div>';
+ return L.map(x=>x.n?(window.NotesAPI?NotesAPI.refH(x.n):""):`<div class="scpt">${esc(x.t)}</div>`).join("")}
+function pnH(pid){if(!pid)return"";const ed=scF.pne===pid;
+ return `<div class="scpn"><div class="scpnh"><span>Note</span>${ed?"":scIb("pen","Sửa note của project","scPnEdit('"+pid+"')","sm")}</div>`+
+  (ed?`<div class="scpe2" id="scPnE" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note của project" data-ph="Ghi note; gõ @ để gắn note">${window.NotesAPI?NotesAPI.edH(pnSeg(pid)):""}</div><div class="scpna"><button class="ghost" onclick="scPnCancel()">Hủy</button><button class="btn" onclick="scPnSave('${pid}')">Lưu</button></div>`:pnViewH(pid))+`</div>`}
+function scPnEdit(pid){scF.pne=pid;renderSC();const e=$("scPnE");if(e){if(window.NotesAPI)NotesAPI.bind(e,()=>pid,true);e.focus()}}
+function scPnCancel(){scF.pne="";renderSC()}
+function scPnSave(pid){const e=$("scPnE"),L=window.NotesAPI?NotesAPI.serMulti(e):[];if(L.length)SC.pn[pid]=L;else delete SC.pn[pid];scF.pne="";save();renderSC()}
 /* ---- khu vực PROJECT ---- */
 const qOfB=id=>SC.quarters.find(q=>q.bids.includes(id));
 const lastD=A=>A.reduce((m,b)=>b.date>m?b.date:m,"");
@@ -203,7 +236,7 @@ function projH(pid,A){const key="p|"+(pid||"_"),o=isOpen(key,false),a=ovAgg(A.ma
  const free=A.filter(b=>!inQ.has(b.id)).sort((x,y)=>y.date.localeCompare(x.date)),qs=SC.quarters.filter(q=>(q.pid||"")===pid).sort((x,y)=>y.start.localeCompare(x.start)),p=pById(pid);
  let h=`<section class="scp" style="--c:${p?col(p.id):"var(--line)"}"><div class="scph">${pTag(pid)}<button class="scch scpm${o?" on":""}" aria-expanded="${o}" onclick="scTg('${key}',false)">${o?"Thu gọn":"Xem thêm"}<i class="chv"></i></button></div>`+
   `<div class="scps"><div><small>Tổng shot đã nhận</small><b>${a.shots}</b></div><div><small>Tổng số pipeline</small><b>${pip}</b></div></div>`;
- if(o)h+=`<div class="scsh">Đợt chưa chốt (${free.length})</div>`+(free.map(b=>batchH(b)).join("")||'<div class="empty">Không có đợt chưa chốt.</div>')+
+ if(o)h+=pnH(pid)+`<div class="scsh">Đợt chưa chốt (${free.length})</div>`+(free.map(b=>batchH(b)).join("")||'<div class="empty">Không có đợt chưa chốt.</div>')+
   `<div class="scsh">Quý đã chốt (${qs.length})</div>`+(qs.map(qGroupH).join("")||'<div class="empty">Chưa có quý nào được chốt.</div>');
  return h+`</section>`}
 function projectsH(){const by={};SC.batches.forEach(b=>{if(R.B[b.id])(by[b.pid||""]=by[b.pid||""]||[]).push(b)});
@@ -284,7 +317,9 @@ function scDel(id){const e=SC.events.find(x=>x.id===id);
 function scView(id){const e=SC.events.find(x=>x.id===id),kv=(k,v)=>v?`<div><b>${k}:</b> ${esc(v)}</div>`:"";
  let h=`<h3>${TYL[e.type]}</h3>`+kv("ID",e.id)+kv("Thời gian",fts(e.ts))+kv("Đã sửa",e.edited?fts(e.edited):"")+kv("Dự án",pn(bPid(e.batchId)))+kv("입고 날짜",scD(bDate(e.batchId)));
  if(R.bad[id])h+=`<div class="err">Không còn hiệu lực: ${esc(R.bad[id])}</div>`;
- if(e.type==="add"){h+=kv("총",String(e.total));for(const k in e.items)h+=kv(cellName(...k.split("|")),String(e.items[k]))}
+ if(e.type==="add"){h+=kv("총",String(e.total));for(const k in e.items)h+=kv(cellName(...k.split("|")),String(e.items[k]));
+  for(const k in(e.codes||{}))h+=kv("Shot code · "+cellName(...k.split("|")),e.codes[k].map(x=>x.c+(x.f?" ("+x.f+")":"")+(x.n?" – "+x.n:"")).join(", "));
+  for(const t in(e.tnote||{}))h+=kv("Note · "+tName(t),e.tnote[t])}
  if(e.type==="chg"){h+=kv("Status","WORK → "+e.status)+kv("Pipeline",tName(e.tid));for(const b in e.parts){const p=e.parts[b];if(p.n)h+=kv(cellName(e.tid,b),p.n+" shot"+(p.codes.length?" · "+p.codes.join(", "):" · chưa định danh"))}}
  if(e.type==="rechg"){const fr=R.from[id]||[];e.moves.forEach((m,i)=>h+=kv(m.code+" ("+cellName(m.tid,m.bid)+")",(fr[i]||"?")+" → "+e.to))}
  if(e.type==="assign")h+=kv("Pipeline",cellName(e.tid,e.bid))+kv("Status",e.status)+kv("Shot Code",e.codes.join(", "));
@@ -292,9 +327,22 @@ function scView(id){const e=SC.events.find(x=>x.id===id),kv=(k,v)=>v?`<div><b>${
 function scEdit(id){const e=SC.events.find(x=>x.id===id);if(e.type==="add")scAdd(e);else if(e.type==="assign")alert("Lần gán Shot Code không sửa trực tiếp. Hãy Delete rồi gán lại.");else scUpd(e)}
 
 /* ---- ADD ---- */
+/* Ô nhập thêm theo pipeline (sửa ở đây nếu muốn đổi): codes = shot code (mỗi dòng 1 mã), table = bảng Shot code / Frame / Note (ROTO), note = ghi chú của pipeline */
+const SC_EXTRA={COMP:["note"],MATTE:["codes","note"],ROTO:["table"],MM:["codes","note"]};
+const scExtra=t=>SC_EXTRA[(t.name||"").toUpperCase()]||(t.special==="matte"?SC_EXTRA.MATTE:[]);
+const codesTxt=L=>(L||[]).map(x=>x.c).join("\n");
+function scRotoRow(c,f,n){return `<div class="scrr"><input data-f="c" placeholder="S003_0090" value="${esc(c||"")}" aria-label="Shot code"><input data-f="f" inputmode="numeric" placeholder="234" value="${esc(f||"")}" aria-label="Frame"><input data-f="n" placeholder="full shot" value="${esc(n||"")}" aria-label="Note"><button type="button" class="scrx" aria-label="Xóa dòng" onclick="this.parentNode.remove()">✕</button></div>`}
+function scRotoAdd(tid){const b=document.querySelector("#aT_"+tid+" .scrb");if(!b)return;b.insertAdjacentHTML("beforeend",scRotoRow());const l=b.lastElementChild.querySelector("input");if(l)l.focus()}
+function scRotoRead(tid){const o=[];document.querySelectorAll("#aT_"+tid+" .scrr").forEach(r=>{const g=k=>r.querySelector('[data-f="'+k+'"]').value.trim(),c=g("c").toUpperCase();if(c)o.push({c,f:g("f"),n:g("n")})});return o}
 function taskRowH(t,ev){const bl=fbr(t,ev),on=ev&&bl.some(b=>ev.items[K(t.id,b.id)]);
- return `<div class="ev"><label class="chk"><input type="checkbox" id="aC_${t.id}" ${on?"checked":""} onchange="document.getElementById('aR_${t.id}').hidden=!this.checked"> <b>${esc(t.name)}</b></label><div id="aR_${t.id}" class="add" style="margin:6px 0 0" ${on?"":"hidden"}>${bl.map(b=>`<label>${esc(b.name||"Số lượng")} <input type="number" min="0" id="aN_${t.id}_${b.id}" value="${ev&&ev.items[K(t.id,b.id)]||""}" style="width:90px" oninput="aSum('${t.id}')"></label>`).join("")}${bl.length>1?`<span class="tag" id="aS_${t.id}"></span>`:""}</div></div>`}
-function aSum(tid){const o=document.getElementById("aS_"+tid);if(!o)return;let s=0;document.querySelectorAll("#aR_"+tid+" input").forEach(e=>s+=Math.floor(+e.value||0));o.textContent="Tổng "+tName(tid)+": "+s}
+ return `<div class="ev"><label class="chk"><input type="checkbox" id="aC_${t.id}" ${on?"checked":""} onchange="document.getElementById('aR_${t.id}').hidden=!this.checked"> <b>${esc(t.name)}</b></label><div id="aR_${t.id}" ${on?"":"hidden"}><div class="add" style="margin:6px 0 0">${bl.map(b=>`<label>${esc(b.name||"Số lượng")} <input type="number" min="0" id="aN_${t.id}_${b.id}" value="${ev&&ev.items[K(t.id,b.id)]||""}" style="width:90px" oninput="aSum('${t.id}')"></label>`).join("")}${bl.length>1?`<span class="tag" id="aS_${t.id}"></span>`:""}</div>${xfH(t,ev,bl)}</div></div>`}
+function xfH(t,ev,bl){const ex=scExtra(t),k=K(t.id,bl[0].id),one=bl.length===1;let h="";
+ if(ex.includes("codes")&&one)h+=`<textarea id="aK_${t.id}" rows="3" placeholder="Shot code (mỗi dòng 1 mã) — gắn với ${esc(t.name)} · WORK">${esc(codesTxt(ev&&ev.codes&&ev.codes[k]))}</textarea>`;
+ if(ex.includes("table")&&one){const L=(ev&&ev.codes&&ev.codes[k])||[],rows=L.length?L:[{},{}];
+  h+=`<div class="scrt" id="aT_${t.id}"><div class="scrh"><span>Shot code</span><span>Frame</span><span>Note</span><span></span></div><div class="scrb">${rows.map(x=>scRotoRow(x.c,x.f,x.n)).join("")}</div><button type="button" class="ghost scradd" onclick="scRotoAdd('${t.id}')">+ Thêm dòng</button></div>`}
+ if(ex.includes("note"))h+=`<textarea id="aE_${t.id}" rows="2" placeholder="Note ${esc(t.name)} (không bắt buộc)">${esc((ev&&ev.tnote&&ev.tnote[t.id])||"")}</textarea>`;
+ return h?`<div class="xf">${h}</div>`:""}
+function aSum(tid){const o=document.getElementById("aS_"+tid);if(!o)return;let s=0;document.querySelectorAll("#aR_"+tid+" input[type=number]").forEach(e=>s+=Math.floor(+e.value||0));o.textContent="Tổng "+tName(tid)+": "+s}
 function scAdd(ev){const b=ev&&SC.batches.find(x=>x.id===ev.batchId);scEd=ev||null;
  scOpen(`<h3>${ev?"Sửa ADD":"+ ADD · Thêm đợt nhận shot"}</h3><div class="add"><label>Dự án <select id="aP">${pOpts(ev?(bPid(ev.batchId)||"_"):scDefP(),ev&&!bPid(ev.batchId))}</select></label></div><div class="add"><label>입고 날짜 <input type="date" id="aD" value="${b?b.date:""}"></label><label>총 <input type="number" min="0" id="aT" value="${ev?ev.total:""}" style="width:90px"></label></div>`+
  SC.tasks.filter(t=>!t.hide||(ev&&fbr(t,ev).some(x=>ev.items[K(t.id,x.id)]))).map(t=>taskRowH(t,ev)).join("")+
@@ -302,8 +350,17 @@ function scAdd(ev){const b=ev&&SC.batches.find(x=>x.id===ev.batchId);scEd=ev||nu
  SC.tasks.forEach(t=>aSum(t.id))}
 function scAddSave(){const d=$("aD").value,total=Math.floor(+$("aT").value||0);const pid=pv($("aP").value);if(!pid&&!(scEd&&!bPid(scEd.batchId)))return errS("Chọn dự án (nếu chưa có, hãy tạo ở trang Theo dự án)");if(!d)return errS("Chọn 입고 날짜");
  const items={};SC.tasks.forEach(t=>{const cb=$("aC_"+t.id);if(!cb||!cb.checked)return;fbr(t,scEd).forEach(b=>{const el=$("aN_"+t.id+"_"+b.id),n=Math.floor(+(el&&el.value)||0);if(n>0)items[K(t.id,b.id)]=n})});
+ const codes={},tnote={};
+ for(const t of SC.tasks){const cb=$("aC_"+t.id);if(!cb||!cb.checked)continue;const ex=scExtra(t),bl=fbr(t,scEd);
+  const ne=$("aE_"+t.id);if(ex.includes("note")&&ne&&ne.value.trim())tnote[t.id]=ne.value.trim();
+  if(bl.length!==1||!(ex.includes("codes")||ex.includes("table")))continue;
+  let L=[];if(ex.includes("table"))L=scRotoRead(t.id);else{const ke=$("aK_"+t.id);L=parseRaw(ke?ke.value:"").map(c=>({c,f:"",n:""}))}
+  if(!L.length)continue;const k=K(t.id,bl[0].id);
+  if(new Set(L.map(x=>x.c)).size!==L.length)return errS("Shot Code bị trùng trong "+t.name);
+  if(!items[k])items[k]=L.length;else if(items[k]<L.length)return errS("Số Shot Code ("+L.length+") nhiều hơn số lượng ("+items[k]+") ở "+t.name);
+  codes[k]=L}
  if(!total&&!Object.keys(items).length)return errS("Nhập 총 hoặc số lượng của ít nhất một Pipeline");
- if(pid)SC.lastP=pid;const o={batchId:ensureBatch(d,pid).id,type:"add",total,items};
+ if(pid)SC.lastP=pid;const o={batchId:ensureBatch(d,pid).id,type:"add",total,items};if(Object.keys(codes).length)o.codes=codes;if(Object.keys(tnote).length)o.tnote=tnote;
  if(scEd){const ne={...o,id:scEd.id,seq:scEd.seq,ts:scEd.ts,edited:new Date().toISOString()};scCommit(SC.events.map(e=>e.id===scEd.id?ne:e),[ne.id],errS)}
  else{const ne=mkEv(o);scCommit([...SC.events,ne],[ne.id],errS)}}
 
@@ -388,10 +445,11 @@ function scDelT(tid){const t=scT(tid);if(t.hide){t.hide=false}else if(scUsed(tid
 function scDelB(tid,bid){const t=scT(tid),b=t.br.find(x=>x.id===bid);if(b.hide){b.hide=false}else if(scUsed(tid,bid)){if(!confirm("Nhánh "+b.name+" đã có dữ liệu. Chỉ ẩn khỏi form, dữ liệu và lịch sử được giữ nguyên. Tiếp tục?"))return;b.hide=true}else t.br=t.br.filter(x=>x.id!==bid);scAfter()}
 function scAddT(){const v=$("nt").value.trim().toUpperCase();if(!v)return;SC.tasks.push({id:"t_"+uid(),name:v,br:[]});scAfter()}
 function scAddB(tid){const v=$("nb_"+tid).value.trim().toLowerCase();if(!v)return;scT(tid).br.push({id:"b_"+uid(),name:v});scAfter()}
-Object.assign(window,{scAdd,scUpd,scCfg,scClose,scView,scEdit,scDel,scAddSave,scUpSave,scRe,scSum,scCheck,aSum,scRn,scMv,scDelT,scDelB,scAddT,scAddB,scTg,scPick,scFind,scChot,scChotList,scChotOk,scQEdit,scQSave,scQDel,scFmTp,scFmTs,renderSC});
+Object.assign(window,{scAdd,scUpd,scCfg,scClose,scView,scEdit,scDel,scAddSave,scUpSave,scRe,scSum,scCheck,aSum,scRn,scMv,scDelT,scDelB,scAddT,scAddB,scTg,scPick,scFind,scChot,scChotList,scChotOk,scQEdit,scQSave,scQDel,scFmTp,scFmTs,renderSC,scRotoAdd,scPnEdit,scPnCancel,scPnSave});
 
 const SC_MODAL='<div class="bg" id="scm" hidden onclick="if(event.target===this)scClose()"><div class="scs" id="scmb" role="dialog" aria-label="Shot Counting"></div></div>';
 App.register({
+  show(){renderSC()},          /* vẽ lại khi quay lại tab: chip note và status luôn mới */
   id:"counting",
   title:"Shot Counting",
   after:"tasks",            /* đặt ngay bên phải tab "Theo dự án" */
