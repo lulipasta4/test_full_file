@@ -16,8 +16,8 @@ function srRun(q){const toks=srNz(q).split(/\s+/).filter(Boolean),out=[];if(!tok
  S.projects.forEach(p=>{(p.ms||[]).forEach(m=>{const t=(window.NotesAPI?NotesAPI.plainT(m.t):plain(m.t)),n=plain(m.n),all=LAB[m.k]+" "+t+" "+n;
   if(!ok(all))return;const inT=ok(t)||ok(LAB[m.k]+" "+t);
   out.push({type:"task",pid:p.id,id:m.id,d:m.d,title:t||LAB[m.k],kind:LAB[m.k],txt:inT?t:n,from:inT?"":"Note của task",done:m.st==="done"})})});
- if(window.NotesAPI)NotesAPI.all().forEach(n=>{const nm=NotesAPI.nameText(n.nm),all=nm+" "+(n.body||"")+" "+(n.st||"");if(!ok(all))return;
-  const inN=ok(nm);out.push({type:"note",pid:n.pid,id:n.id,title:nm,kind:n.st||"Note",txt:inN?nm:(n.body||""),from:inN?"":"Nội dung note",hid:n.hid})});
+ if(window.NotesAPI)NotesAPI.all().forEach(n=>{const nm=NotesAPI.nameText(n.nm),bt=NotesAPI.bodyText(n),all=nm+" "+bt+" "+(n.st||"");if(!ok(all))return;
+  const inN=ok(nm);out.push({type:"note",pid:n.pid,id:n.id,title:nm,kind:n.st||"Note",txt:inN?nm:bt,from:inN?"":"Nội dung note",hid:n.hid})});
  out.sort((a,b)=>(ok(b.title)-ok(a.title))||(b.d||"").localeCompare(a.d||""));return{toks,out:out.slice(0,60)}}
 function srRender(){const q=document.getElementById("srQ").value,{toks,out}=srRun(q),box=document.getElementById("srR");
  if(!toks.length){box.innerHTML='<div class="srh">Gõ từ khóa để tìm trong nội dung task, note của task, tên và nội dung Note. Không cần gõ dấu.</div>';return}
