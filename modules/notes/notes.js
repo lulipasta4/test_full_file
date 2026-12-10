@@ -6,9 +6,9 @@
    - Quy ước: tên hàm/biến toàn cục của module này bắt đầu bằng "nt".
    ===================================================================== */
 const NT=App.ns("notes",[]);
-const NT_ST=["Đang làm","Đã OK","Sửa","Omit","Chờ gửi","Đã nhận","Gửi lại"];
-const NT_CL={"Đang làm":"doing","Đã OK":"ok","Sửa":"fix","Omit":"omit","Chờ gửi":"wait","Đã nhận":"recv","Gửi lại":"resend"};
-const ntS={pid:null,open:false,form:null,doneOpen:true};   /* form: {id|null, nm:[], st:"", body:""} (bản nháp, giữ khi vẽ lại) */
+const NT_ST=["Đang làm","Đã OK","Sửa","Omit","Chờ gửi","Chờ check","Đã nhận","Gửi lại"];
+const NT_CL={"Đang làm":"doing","Đã OK":"ok","Sửa":"fix","Omit":"omit","Chờ gửi":"wait","Chờ check":"chk","Đã nhận":"recv","Gửi lại":"resend"};
+const ntS={pid:null,open:false,form:null,doneOpen:true};   /* form: {id|null, nm:[], st:"", bd:[khối nội dung]} (bản nháp, giữ khi vẽ lại) */
 /* Quy tắc tự đồng bộ Note ⇄ Counting (sửa ở đây): */
 const NT_RULES={allFinToOK:true,   /* mọi shot được tag đều fin  -> note tự thành "Đã OK" */
                 finToWipFix:true}; /* có shot chuyển fin -> wip   -> note tự thành "Sửa" */
@@ -76,13 +76,12 @@ function ntSer(ed){const out=[],push=t=>{if(!t)return;const l=out[out.length-1];
  if(out.length&&out[0].t!==undefined){out[0].t=out[0].t.replace(/^\s+/,"");if(!out[0].t)out.shift()}
  const l=out[out.length-1];if(l&&l.t!==undefined){l.t=l.t.replace(/\s+$/,"");if(!l.t)out.pop()}
  return out}
-function ntDraft(){const f=ntS.form,ed=document.getElementById("ntNm");if(!f||!ed)return;f.nm=ntSer(ed);const b=document.getElementById("ntBody");if(b)f.body=b.value}
-
+function ntDraft(){const f=ntS.form,ed=document.getElementById("ntNm");if(!f||!ed)return;f.nm=ntSer(ed);ntSyncBlocks()}
 /* ---------- trang Note ---------- */
 function ntList_(pid){return NT.filter(n=>n.pid===pid).sort((a,b)=>(b.m||b.c||"").localeCompare(a.m||a.c||""))}
 function ntCardH(n){const cl=NT_CL[n.st];
- return `<div class="ntcard${n.hid?" hid":""}" data-nid="${n.id}"><div class="nth"><div class="ntn">${ntNameH(n.nm)}</div><div class="ntr">${n.st?`<span class="ntst ${cl}">${n.st}</span>`:""}<button class="ntm" aria-label="Tùy chọn note" onclick="ntMenu(this,'${n.id}')">⋮</button></div></div>`+
-  (n.body?`<div class="ntb">${esc(n.body)}</div>`:"")+ntActsH(n)+ntUseH(n)+`</div>`}
+ return `<div class="ntcard${n.hid?" hid":""}" data-nid="${n.id}"><div class="nth"><div class="ntn">${ntNameH(n.nm)}</div><div class="ntr"><button type="button" class="ntst ${n.st?cl:"none"}" data-nid="${n.id}" aria-haspopup="menu" aria-label="Trạng thái: ${n.st||"chưa có"}. Giữ để đổi">${n.st||"Trạng thái"}</button><button class="ntm" aria-label="Tùy chọn note" onclick="ntMenu(this,'${n.id}')">⋮</button></div></div>`+
+  ntBodyH(n)+ntActsH(n)+ntUseH(n)+`</div>`}
 /* hàng nút chỉ hiện khi note có shot hợp lệ (đã nhập ở trang Counting) */
 const ntValid=n=>(n.shots||[]).map(ntShot).filter(Boolean);
 function ntDir(n,sh){if(n.st==="Đã OK")return"up";if(n.st==="Sửa"||n.st==="Gửi lại")return"down";return sh.some(x=>x.lab==="wip")?"up":"down"}
@@ -93,14 +92,16 @@ const ntUseH=n=>`<button class="ntuse" onclick="ntUse('${n.id}')">Được dùng
 function ntFormH(){const f=ntS.form;
  return `<div class="ntform"><div class="ntlb">Tên note</div><div class="ntwrap"><div class="ntin" id="ntNm" contenteditable="true" role="textbox" aria-label="Tên note" data-ph="Tên note (gõ [ để gắn shot)">${ntNameH(f.nm,true)}</div><div class="ntsg" id="ntSg" role="listbox" hidden></div></div>
  <div class="ntlb">Trạng thái (không bắt buộc)</div><div class="ntsts">${NT_ST.map(s=>`<button type="button" class="ntsc ${NT_CL[s]}${f.st===s?" on":""}" aria-pressed="${f.st===s}" onclick="ntSetSt('${s}')">${s}</button>`).join("")}</div>
- <div class="ntlb">Nội dung</div><textarea id="ntBody" rows="4" placeholder="Nội dung (nhập tự do)" oninput="ntDraft()">${esc(f.body)}</textarea>
+ <div class="ntlb">Nội dung</div><div id="ntBlks">${f.bd.map((b,i)=>ntBlkH(b,i,f.bd.length)).join("")}</div>
+ <div class="ntaddb"><button type="button" class="ghost" onclick="ntAddBlk('rich')">+ Văn bản</button><button type="button" class="ghost" onclick="ntAddBlk('tbl')">+ Bảng</button><button type="button" class="ghost" onclick="ntAddBlk('chk')">+ Bảng check</button></div>
  <div class="err ntErr" id="ntErr"></div><div class="ntact"><button class="ghost" onclick="ntCancel()">Hủy</button><button class="btn" onclick="ntSave()">Lưu</button></div></div>`}
 function ntPageH(p){const L=ntList_(p.id),A=L.filter(n=>!n.hid),D=L.filter(n=>n.hid);
- return `<div class="nthead"><h3>Note</h3><button class="btn" onclick="ntAdd()">+ Add</button></div>`+
-  (ntS.form?ntFormH():"")+
-  (A.map(ntCardH).join("")||`<div class="empty">${D.length?"Không còn note đang làm.":"Chưa có note nào. Bấm + Add để tạo."}</div>`)+
-  (D.length?`<button class="ntdh" aria-expanded="${ntS.doneOpen}" onclick="ntS.doneOpen=!ntS.doneOpen;renderProj()"><span>Done · ${D.length}</span><i class="ntcv${ntS.doneOpen?" up":""}"></i></button>`+(ntS.doneOpen?D.map(ntCardH).join(""):""):"")}
-function ntAfter(){const ed=document.getElementById("ntNm");if(!ed)return;
+ return `<div class="addw">${ntS.form?`<div class="addbox">${ntFormH()}</div>`:`<button class="btn" onclick="ntAdd()">+ Thêm note</button>`}</div>`+
+  `<div class="detail"><h3>Note</h3><p class="nthint">Giữ vào nhãn trạng thái của note để đổi nhanh.</p>`+
+  (A.map(ntCardH).join("")||`<div class="empty">${D.length?"Không còn note đang làm.":"Chưa có note nào. Bấm + Thêm note để tạo."}</div>`)+
+  (D.length?`<button class="dnb" aria-expanded="${ntS.doneOpen}" onclick="ntS.doneOpen=!ntS.doneOpen;renderProj()"><span>Done · ${D.length}</span><i class="car${ntS.doneOpen?" up":""}"></i></button>`+(ntS.doneOpen?D.map(ntCardH).join(""):""):"")+`</div>`}
+function ntAfter(){ntFreeze(document.getElementById("proj"));const ed=document.getElementById("ntNm");if(!ed)return;
+ const bl=document.getElementById("ntBlks");if(bl)bl.addEventListener("input",()=>ntSyncBlocks());
  ed.addEventListener("input",()=>{ntDraft();ntCheck()});ed.addEventListener("keydown",ntKey);ed.addEventListener("keyup",e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key))ntCheck()});
  ed.addEventListener("click",ntCheck);
  ed.addEventListener("paste",e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData("text").replace(/\s+/g," ");document.execCommand("insertText",false,t)});
@@ -111,18 +112,19 @@ function ntAfter(){const ed=document.getElementById("ntNm");if(!ed)return;
 document.addEventListener("pointerdown",e=>{if(ntQ&&!e.target.closest("#ntSg,#ntNm")){ntQ=null;ntShowSg()}});
 
 function ntToggle(pid){const same=ntS.open&&ntS.pid===pid;ntS.open=!same;ntS.pid=pid;ntS.form=null;renderProj()}
-function ntAdd(){ntS.form={id:null,nm:[],st:"",body:"",fresh:true};renderProj()}
-function ntEdit(id){const n=NT.find(x=>x.id===id);if(!n)return;ntS.form={id,nm:JSON.parse(JSON.stringify(n.nm)),st:n.st||"",body:n.body||"",fresh:true};renderProj();
+function ntView(pid,on){ntS.open=!!on;ntS.pid=pid;ntS.form=null;ntQ=null;renderProj()}
+function ntAdd(){ntS.form={id:null,nm:[],st:"",bd:[{t:"rich",h:""}],fresh:true};ntT=null;renderProj()}
+function ntEdit(id){const n=NT.find(x=>x.id===id);if(!n)return;ntS.form={id,nm:JSON.parse(JSON.stringify(n.nm)),st:n.st||"",bd:JSON.parse(JSON.stringify(ntBd(n))),fresh:true};ntT=null;renderProj();
  const e=document.querySelector(".ntform");if(e)e.scrollIntoView({block:"start",behavior:"smooth"})}
 function ntCancel(){ntS.form=null;ntQ=null;renderProj()}
 function ntSetSt(s){const f=ntS.form;ntDraft();f.st=f.st===s?"":s;document.querySelectorAll(".ntsc").forEach(b=>{const on=b.textContent===f.st;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
 function ntSave(){ntDraft();const f=ntS.form,er=document.getElementById("ntErr");
  if(!f.nm.length||!f.nm.some(x=>x.s||x.f!==undefined||(x.t||"").trim())){er.textContent="Tên note không được để trống.";return}
- const t=ntNow(),shots=ntShotsOf(f.nm);
+ const t=ntNow(),shots=ntShotsOf(f.nm),bd=f.bd.filter(b=>b.t==="tbl"||ntPlainNL(b.h).trim()),body=ntBodyText({bd});
  if(f.id){const n=NT.find(x=>x.id===f.id);if(!n){ntCancel();return}
   if((n.st||"")!==(f.st||""))(n.hist=n.hist||[]).push({d:t,from:n.st||"—",to:f.st||"—",src:"sửa thủ công"});
-  n.nm=f.nm;n.shots=shots;n.st=f.st;n.body=f.body.trim();n.m=t}
- else NT.push({id:"n_"+uid(),pid:ntS.pid,nm:f.nm,shots,st:f.st,body:f.body.trim(),hid:false,c:t,m:t,hist:f.st?[{d:t,from:"—",to:f.st,src:"tạo mới"}]:[]});
+  n.nm=f.nm;n.shots=shots;n.st=f.st;n.bd=bd;n.body=body;n.m=t}
+ else NT.push({id:"n_"+uid(),pid:ntS.pid,nm:f.nm,shots,st:f.st,bd,body,hid:false,c:t,m:t,hist:f.st?[{d:t,from:"—",to:f.st,src:"tạo mới"}]:[]});
  ntS.form=null;ntQ=null;save();ntR()}
 function ntMenu(b,id){closeMenu();const n=NT.find(x=>x.id===id);if(!n)return;
  const d=document.createElement("div");d.id="mnu";d.className="mnu ntmnu";
@@ -132,8 +134,97 @@ function ntHide(id){const n=NT.find(x=>x.id===id);if(!n)return;n.hid=!n.hid;n.m=
 function ntDel(id){const n=NT.find(x=>x.id===id);if(!n)return;if(!confirm("Xóa note này?\n"+ntNameTxt(n.nm).slice(0,80)))return;
  const i=NT.indexOf(n);NT.splice(i,1);save();ntR()}
 
+/* =====================================================================
+   NỘI DUNG NOTE = các khối: {t:"rich",h:html} (văn bản định dạng) hoặc {t:"tbl",...} (bảng / bảng check)
+   Bảng: {hr:có hàng tiêu đề, hc:có cột tiêu đề, fr:số hàng cố định, fc:số cột cố định,
+          rows:[[{h:chữ,k:1=ô check,v:đã tick,cs:colspan,rs:rowspan,m:1=bị ô khác gộp che}]]}
+   ===================================================================== */
+const ntPlainNL=h=>{const d=document.createElement("div");d.innerHTML=(h||"").replace(/<br\s*\/?>/gi,"\n");return d.textContent};
+function ntBd(n){if(Array.isArray(n.bd))return n.bd;return n.body?[{t:"rich",h:esc(n.body).replace(/\n/g,"<br>")}]:[]}   /* note cũ chỉ có chữ thường */
+const ntCellTxt=c=>c.k?(c.v?"☑":"☐"):c.h;
+const ntTblText=b=>b.rows.map(r=>r.filter(c=>!c.m).map(ntCellTxt).join(" | ")).join("\n");
+const ntBodyText=n=>ntBd(n).map(b=>b.t==="tbl"?ntTblText(b):ntPlainNL(b.h).trim()).filter(Boolean).join("\n");
+const ntCell=(h,k)=>({h:h||"",k:k?1:0,v:0,cs:1,rs:1,m:0});
+function ntNewTbl(chk){const T=(a,k)=>a.map((x,i)=>ntCell(x,k&&k[i]));
+ return chk?{t:"tbl",hr:1,hc:0,fr:0,fc:0,rows:[T(["Shot","Chờ beauty","Đã thay"]),T(["","",""],[0,1,1]),T(["","",""],[0,1,1]),T(["","",""],[0,1,1])]}
+  :{t:"tbl",hr:0,hc:0,fr:0,fc:0,rows:[T(["","",""]),T(["","",""]),T(["","",""])]}}
+let ntT=null;   /* ô đang chọn trong bảng khi soạn: {b:chỉ số khối,r,c} */
+function ntTblH(b,bi,edit,nid){const sel=edit&&ntT&&ntT.b===bi?ntT:null;
+ let h=`<div class="ntbw${edit?" ed":""}" data-b="${bi}"><table class="ntbl" data-fr="${b.fr||0}" data-fc="${b.fc||0}"><tbody>`;
+ b.rows.forEach((row,r)=>{h+="<tr>";row.forEach((c,ci)=>{if(c.m)return;const hd=(b.hr&&r===0)||(b.hc&&ci===0),tg=hd?"th":"td",s=sel&&sel.r===r&&sel.c===ci,
+   body=c.k?`<input type="checkbox" class="ntck2" ${c.v?"checked":""} aria-label="Ô check"${edit?"":` onchange="ntTick('${nid}',${bi},${r},${ci},this.checked)"`}>`
+    :(edit?`<div class="ntce" contenteditable="plaintext-only" role="textbox" aria-label="Ô bảng">${esc(c.h)}</div>`:esc(c.h).replace(/\n/g,"<br>"));
+  h+=`<${tg} data-r="${r}" data-c="${ci}"${c.cs>1?` colspan="${c.cs}"`:""}${c.rs>1?` rowspan="${c.rs}"`:""} class="${c.k?"ck":""}${s?" sel":""}">${body}</${tg}>`});h+="</tr>"});
+ return h+"</tbody></table></div>"}
+function ntTbTools(b,bi){const B=(a,l,on)=>`<button type="button" class="${on?"on":""}" aria-pressed="${!!on}" onclick="ntTop('${a}',${bi})">${l}</button>`;
+ return `<div class="nttb" role="toolbar" aria-label="Công cụ bảng">${B("addr","+ Hàng")}${B("addc","+ Cột")}${B("delr","− Hàng")}${B("delc","− Cột")}${B("hr","Hàng tiêu đề",b.hr)}${B("hc","Cột tiêu đề",b.hc)}${B("mr","Gộp →")}${B("md","Gộp ↓")}${B("sp","Tách ô")}${B("fr","Cố định hàng",b.fr)}${B("fc","Cố định cột",b.fc)}${B("ck","Ô check")}${B("del","Xóa bảng")}</div>`}
+function ntBlkH(b,i,n){const ctl=n>1?`<div class="ntbc"><button type="button" aria-label="Chuyển lên" onclick="ntMv(${i},-1)">↑</button><button type="button" aria-label="Chuyển xuống" onclick="ntMv(${i},1)">↓</button><button type="button" aria-label="Xóa khối" onclick="ntRm(${i})">✕</button></div>`:"";
+ return `<div class="ntblk" data-bi="${i}">${ctl}${b.t==="rich"?rt("ntR"+i,b.h||"","Nội dung (nhập tự do)"):ntTbTools(b,i)+ntTblH(b,i,true)}</div>`}
+/* hiển thị trong thẻ note (chỉ đọc, ô check bấm được và lưu ngay) */
+function ntBodyH(n){return ntBd(n).map((b,i)=>b.t==="tbl"?ntTblH(b,i,false,n.id):(b.h?`<div class="ntb">${b.h}</div>`:"")).join("")}
+function ntTick(nid,bi,r,c,v){const n=ntById(nid);if(!n||!Array.isArray(n.bd))return;const b=n.bd[bi],x=b&&b.rows[r]&&b.rows[r][c];if(!x)return;x.v=v?1:0;n.body=ntBodyText(n);save()}
+/* cố định hàng/cột: dán (sticky) theo số hàng/cột đã chọn; bảng rộng thì kéo trái phải trong khung */
+function ntFreeze(root){(root||document).querySelectorAll(".ntbw").forEach(w=>{const t=w.querySelector("table");if(!t)return;const fr=+t.dataset.fr||0,fc=+t.dataset.fc||0;w.style.maxHeight=fr?"60vh":"";if(!fr&&!fc)return;
+ const rows=[...t.rows],tops=[];let top=0;rows.forEach((tr,ri)=>{tops[ri]=top;if(ri<fr)top+=tr.offsetHeight});
+ rows.forEach((tr,ri)=>[...tr.cells].forEach(td=>{const c=+td.dataset.c,r=+td.dataset.r;if(!(r<fr||c<fc))return;td.classList.add("fz");td.style.position="sticky";
+  if(r<fr)td.style.top=tops[ri]+"px";if(c<fc)td.style.left=td.offsetLeft+"px";td.style.zIndex=(r<fr&&c<fc)?4:3}))})}
+/* ---- thao tác trên bảng (chỉ khi soạn) ---- */
+function ntAt(b,r,c){for(let i=r;i>=0;i--)for(let j=c;j>=0;j--){const x=b.rows[i][j];if(!x.m&&i+x.rs>r&&j+x.cs>c)return{r:i,c:j,cell:x}}return{r,c,cell:b.rows[r][c]}}
+function ntSplit(b,r0,c0){const x=b.rows[r0][c0];for(let i=r0;i<r0+x.rs;i++)for(let j=c0;j<c0+x.cs;j++)if(i!==r0||j!==c0)b.rows[i][j].m=0;x.rs=x.cs=1}
+function ntUnmerge(b,pred){for(let i=0;i<b.rows.length;i++)for(let j=0;j<b.rows[0].length;j++){const x=b.rows[i][j];if(!x.m&&(x.rs>1||x.cs>1)&&pred(i,j,x))ntSplit(b,i,j)}}
+function ntInsR(b,i){ntUnmerge(b,(r,c,x)=>r<i&&r+x.rs>i);const above=b.rows[i-1];b.rows.splice(i,0,above.map(x=>ntCell("",x.k)))}
+function ntInsC(b,j){ntUnmerge(b,(r,c,x)=>c<j&&c+x.cs>j);b.rows.forEach(row=>row.splice(j,0,ntCell("",row[j-1].k)))}
+function ntDelR(b,r){ntUnmerge(b,(r0,c0,x)=>r0<=r&&r0+x.rs>r);b.rows.splice(r,1);if(b.fr>r)b.fr--}
+function ntDelC(b,c){ntUnmerge(b,(r0,c0,x)=>c0<=c&&c0+x.cs>c);b.rows.forEach(row=>row.splice(c,1));if(b.fc>c)b.fc--}
+function ntMerge(b,o,dir){const x=o.cell;let nr=o.r,nc=o.c;if(dir==="r")nc=o.c+x.cs;else nr=o.r+x.rs;
+ if(nr>=b.rows.length||nc>=b.rows[0].length){alert("Không còn ô bên cạnh để gộp.");return}
+ const n=ntAt(b,nr,nc);if(n.r!==nr||n.c!==nc||(dir==="r"?n.cell.rs!==x.rs:n.cell.cs!==x.cs)){alert("Ô bên cạnh có kích thước khác. Hãy tách ô đó trước hoặc chọn ô khác.");return}
+ if(n.cell.h)x.h=(x.h?x.h+" ":"")+n.cell.h;
+ for(let i=n.r;i<n.r+n.cell.rs;i++)for(let j=n.c;j<n.c+n.cell.cs;j++)b.rows[i][j].m=1;
+ if(dir==="r")x.cs+=n.cell.cs;else x.rs+=n.cell.rs;n.cell.cs=n.cell.rs=1}
+function ntTop(a,bi){ntSyncBlocks();const f=ntS.form,b=f&&f.bd[bi];if(!b||b.t!=="tbl")return;const s=ntT&&ntT.b===bi?ntT:{b:bi,r:0,c:0};
+ const o=ntAt(b,Math.min(s.r,b.rows.length-1),Math.min(s.c,b.rows[0].length-1)),cell=o.cell,r1=o.r+cell.rs-1,c1=o.c+cell.cs-1;
+ switch(a){
+  case"addr":ntInsR(b,r1+1);break;case"addc":ntInsC(b,c1+1);break;
+  case"delr":if(b.rows.length<2){alert("Bảng cần ít nhất 1 hàng.");return}ntDelR(b,s.r);ntT={b:bi,r:Math.min(s.r,b.rows.length-1),c:s.c};break;
+  case"delc":if(b.rows[0].length<2){alert("Bảng cần ít nhất 1 cột.");return}ntDelC(b,s.c);ntT={b:bi,r:s.r,c:Math.min(s.c,b.rows[0].length-1)};break;
+  case"hr":b.hr=b.hr?0:1;break;case"hc":b.hc=b.hc?0:1;break;
+  case"fr":b.fr=b.fr===r1+1?0:r1+1;break;case"fc":b.fc=b.fc===c1+1?0:c1+1;break;
+  case"mr":ntMerge(b,o,"r");break;case"md":ntMerge(b,o,"d");break;case"sp":ntSplit(b,o.r,o.c);break;
+  case"ck":cell.k=cell.k?0:1;cell.v=0;if(cell.k)cell.h="";break;
+  case"del":f.bd.splice(bi,1);ntT=null;break}
+ ntBlkRender()}
+function ntSel(td){const w=td.closest(".ntbw");ntT={b:+w.dataset.b,r:+td.dataset.r,c:+td.dataset.c};w.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));td.classList.add("sel")}
+document.addEventListener("pointerdown",e=>{const td=e.target.closest&&e.target.closest(".ntbw.ed td,.ntbw.ed th");if(td)ntSel(td)});
+document.addEventListener("focusin",e=>{const td=e.target.closest&&e.target.closest(".ntbw.ed td,.ntbw.ed th");if(td)ntSel(td)});
+/* ---- danh sách khối trong form ---- */
+function ntBlkRender(){const f=ntS.form,c=document.getElementById("ntBlks");if(!c)return;c.innerHTML=f.bd.map((b,i)=>ntBlkH(b,i,f.bd.length)).join("");ntFreeze(c)}
+function ntSyncBlocks(){const f=ntS.form;if(!f||!document.getElementById("ntBlks"))return;
+ f.bd=f.bd.map((b,i)=>{if(b.t==="rich")return document.getElementById("ntR"+i)?{t:"rich",h:getRich("ntR"+i)}:b;
+  const w=document.querySelector('#ntBlks .ntbw[data-b="'+i+'"]');if(!w)return b;
+  w.querySelectorAll("td,th").forEach(td=>{const cell=b.rows[+td.dataset.r]&&b.rows[+td.dataset.r][+td.dataset.c];if(!cell)return;
+   if(cell.k){const ck=td.querySelector("input");cell.v=ck&&ck.checked?1:0}else{const e=td.querySelector(".ntce");if(e)cell.h=e.innerText.replace(/\n$/,"")}});return b})}
+function ntAddBlk(k){ntSyncBlocks();const f=ntS.form;f.bd.push(k==="rich"?{t:"rich",h:""}:ntNewTbl(k==="chk"));ntBlkRender();
+ const last=document.querySelector("#ntBlks .ntblk:last-child");if(last)last.scrollIntoView({block:"nearest",behavior:"smooth"})}
+function ntMv(i,d){ntSyncBlocks();const L=ntS.form.bd,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];ntBlkRender()}
+function ntRm(i){ntSyncBlocks();ntS.form.bd.splice(i,1);ntBlkRender()}
+
+/* ---- đổi trạng thái nhanh: giữ vào nhãn trạng thái ---- */
+let ntLpT=0,ntLpDone=false;
+const ntStBtn=e=>e.target.closest&&e.target.closest(".ntst[data-nid]");
+document.addEventListener("pointerdown",e=>{const b=ntStBtn(e);if(!b)return;ntLpDone=false;clearTimeout(ntLpT);ntLpT=setTimeout(()=>{ntLpDone=true;ntStMenu(b,b.dataset.nid)},450)});
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>clearTimeout(ntLpT)));
+document.addEventListener("contextmenu",e=>{const b=ntStBtn(e);if(b){e.preventDefault();clearTimeout(ntLpT);ntLpDone=true;ntStMenu(b,b.dataset.nid)}});
+document.addEventListener("click",e=>{if(ntStBtn(e)&&ntLpDone){e.stopPropagation();e.preventDefault();ntLpDone=false}},true);
+document.addEventListener("keydown",e=>{const b=e.target.matches&&e.target.matches(".ntst[data-nid]")?e.target:null;if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();ntStMenu(b,b.dataset.nid)}});
+function ntStMenu(b,nid){closeMenu();const n=ntById(nid);if(!n)return;const d=document.createElement("div");d.id="mnu";d.className="mnu ntmnu ntstm";
+ d.innerHTML=NT_ST.map(s=>`<button class="${NT_CL[s]}${n.st===s?" cur":""}" onclick="closeMenu();ntQuick('${nid}','${s}')"><i></i>${s}</button>`).join("")+(n.st?`<button onclick="closeMenu();ntQuick('${nid}','')"><i></i>Bỏ trạng thái</button>`:"");
+ document.body.appendChild(d);const r=b.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight,vh=innerHeight;let top=r.bottom+scrollY+4;if(r.bottom+h+8>vh&&r.top>h+8)top=r.top+scrollY-h-4;
+ d.style.top=top+"px";d.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right+scrollX-w))+"px"}
+function ntQuick(nid,st){const n=ntById(nid);if(!n||(n.st||"")===st)return;(n.hist=n.hist||[]).push({d:ntNow(),from:n.st||"—",to:st||"—",src:"đổi nhanh (giữ nhãn)"});n.st=st;n.m=ntNow();save();ntR()}
+
 /* ---------- API cho module khác (tìm kiếm...) ---------- */
-window.NotesAPI={all:()=>NT,nameText:ntNameTxt,refH:ntRefH,edH:ntEdSegs,serMulti:ntSerMulti,bind:ntMnBind,plainT:ntPlainT,open(pid,nid){const n=NT.find(x=>x.id===nid);ntS.pid=pid;ntS.open=true;ntS.form=null;if(n&&n.hid)ntS.doneOpen=true;
+window.NotesAPI={all:()=>NT,nameText:ntNameTxt,bodyText:ntBodyText,refH:ntRefH,edH:ntEdSegs,serMulti:ntSerMulti,bind:ntMnBind,plainT:ntPlainT,open(pid,nid){const n=NT.find(x=>x.id===nid);ntS.pid=pid;ntS.open=true;ntS.form=null;if(n&&n.hid)ntS.doneOpen=true;
  openProject(pid);setTimeout(()=>{const e=document.querySelector('[data-nid="'+nid+'"]');if(e){e.scrollIntoView({block:"center",behavior:"smooth"});e.classList.add("flash");setTimeout(()=>e.classList.remove("flash"),1900)}},120)}};
 
 /* =====================================================================
@@ -182,7 +273,7 @@ function ntUse(nid){const n=ntById(nid);if(!n)return;const L=ntUsage(nid);
 const ntSt=n=>n.st?" · "+n.st:"";
 /* chip hiển thị (live): tên + trạng thái, bấm mở note; nút ▾ bung/thu nội dung; "đợi OK" nếu có */
 function ntLinkH(nid,wait){const n=ntById(nid);if(!n)return`<span class="nlw"><span class="nlk gone">@ note đã xóa</span></span>`;
- return `<span class="nlw"><span class="nlk ${n.st?NT_CL[n.st]:""}" data-nid="${nid}" role="button" tabindex="0">@${esc(ntShort(n))}${ntSt(n)}${n.hid?" · Done":""}</span>${wait?`<span class="nlwt">đợi OK</span>`:""}<button type="button" class="nlx" data-nx aria-expanded="false" aria-label="Xem nội dung note">▾</button><span class="nlb" hidden>${n.body?esc(n.body):"(không có nội dung)"}</span></span>`}
+ return `<span class="nlw"><span class="nlk ${n.st?NT_CL[n.st]:""}" data-nid="${nid}" role="button" tabindex="0">@${esc(ntShort(n))}${ntSt(n)}${n.hid?" · Done":""}</span>${wait?`<span class="nlwt">đợi OK</span>`:""}<button type="button" class="nlx" data-nx aria-expanded="false" aria-label="Xem nội dung note">▾</button><span class="nlb" hidden>${ntBodyText(n)?esc(ntBodyText(n)):"(không có nội dung)"}</span></span>`}
 function ntLive(html){if(!html||html.indexOf("nlk")<0)return html;const d=document.createElement("div");d.innerHTML=html;
  d.querySelectorAll("span.nlk[data-nid]").forEach(e=>{const w=document.createElement("span");w.innerHTML=ntLinkH(e.dataset.nid,!!e.dataset.wait);e.replaceWith(w.firstChild)});return d.innerHTML}
 /* chip trong ô soạn: không sửa được, chạm để bật/tắt "đợi OK" */
@@ -196,7 +287,7 @@ function ntPlainT(html){if(!html)return"";const d=document.createElement("div");
  d.querySelectorAll("span.nlk[data-nid]").forEach(e=>{const n=ntById(e.dataset.nid);e.replaceWith(document.createTextNode(" @"+(n?ntTitle(n):"note đã xóa")+" "))});return d.textContent.replace(/\s+/g," ").trim()}
 /* khối hiển thị trong ô Note của Counting: "@ Tên note" rồi nội dung note bên dưới */
 function ntRefH(nid){const n=ntById(nid);if(!n)return`<div class="ntref gone">@ note đã xóa</div>`;
- return `<div class="ntref"><button type="button" class="ntrh ${n.st?NT_CL[n.st]:""}" onclick="NotesAPI.open('${n.pid}','${n.id}')">@ ${esc(ntShort(n,60))}${ntSt(n)}${n.hid?" · Done":""}</button>${n.body?`<div class="ntrb">${esc(n.body)}</div>`:""}</div>`}
+ return `<div class="ntref"><button type="button" class="ntrh ${n.st?NT_CL[n.st]:""}" onclick="NotesAPI.open('${n.pid}','${n.id}')">@ ${esc(ntShort(n,60))}${ntSt(n)}${n.hid?" · Done":""}</button>${ntBodyText(n)?`<div class="ntrb">${esc(ntBodyText(n))}</div>`:""}</div>`}
 function ntEdSegs(L){return(L||[]).map(x=>x.n?ntEdChipH(x.n,false)+"\u00a0":esc(x.t)).join("")}
 function ntSerMulti(ed){const out=[];let buf="";const flush=()=>{if(buf){const l=out[out.length-1];if(l&&l.t!==undefined)l.t+=buf;else out.push({t:buf});buf=""}};
  const walk=n=>n.childNodes.forEach(c=>{if(c.nodeType===3)buf+=c.nodeValue.replace(/\u00a0/g," ");
@@ -251,7 +342,7 @@ App.register({id:"notes",title:"Note",tab:false,mount(){
  AppHooks.live=ntLive;AppHooks.hydrate=ntHydrate;AppHooks.badges=ntBadges;AppHooks.save.push(ntSync);
  const first=S.ntsh===undefined;ntSync();if(first)save();
  const dlg=document.createElement("div");dlg.className="bg";dlg.id="ntDlg";dlg.hidden=true;dlg.innerHTML='<div class="sheet" id="ntDlgB" role="dialog"></div>';dlg.addEventListener("click",e=>{if(e.target===dlg)ntDlgClose()});document.body.appendChild(dlg);
- AppHooks.projBar.push(p=>`<button class="ghost ntbtn${ntS.open&&ntS.pid===p.id?" on":""}" onclick="ntToggle('${p.id}')">Note</button>`);
+ AppHooks.projBar.push(p=>{const on=ntS.open&&ntS.pid===p.id;return `<div class="pseg" role="group" aria-label="Chế độ xem dự án"><button type="button" aria-pressed="${!on}" onclick="ntView('${p.id}',0)">Task</button><button type="button" aria-pressed="${on}" onclick="ntView('${p.id}',1)">Note</button></div>`});
  AppHooks.projPage.push(p=>{if(ntS.open&&ntS.pid!==p.id)ntS.open=false;return ntS.open&&ntS.pid===p.id?{html:ntPageH(p),after:ntAfter}:null});
  const t=document.querySelector('nav button[data-t="tasks"]');if(t)t.addEventListener("click",()=>{if(curP&&ntS.open)renderProj()});   /* chip live: vẽ lại khi quay về tab */
  if(curP)renderProj()}});
