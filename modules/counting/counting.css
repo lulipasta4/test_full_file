@@ -42,11 +42,6 @@
 
 /* ADD: shot code / frame / note theo pipeline; bảng ROTO */
 #scmb .xf{margin:8px 0 0}#scmb .xf textarea{width:100%;margin:4px 0}
-.scrt{margin:6px 0}.scrh,.scrr{display:grid;grid-template-columns:1.25fr .7fr 1.2fr 34px;gap:6px;align-items:center}
-.scrh{font-size:12px;font-weight:700;color:var(--muted);padding:0 2px 4px}
-.scrr{margin-bottom:6px}.scrr input{width:100%;min-width:0;height:40px;padding:0 9px;font-size:14px;border-radius:9px}
-.scrx{width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:0}
-.scradd{margin-top:2px}
 .sctn{margin:4px 0 6px 2px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
 /* Note đầu project */
 .scpn{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:var(--soft)}
@@ -56,3 +51,17 @@
 .scpe2{min-height:72px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px;line-height:1.6;white-space:pre-wrap;outline:none;overflow-wrap:anywhere}
 .scpe2:focus{border-color:var(--accent)}.scpe2:empty::before{content:attr(data-ph);color:var(--muted)}
 .scpna{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}.scpna .btn,.scpna .ghost{min-height:44px;padding:0 20px}
+
+/* ROTO: bảng Shot code | Frame | Note (thiết kế thoáng, ô nhập cao 46px) */
+.scxt{margin:10px 0 4px}
+.scxh,.scxr{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1.15fr) minmax(0,1.5fr) 32px;gap:8px;align-items:center}
+.scxh{padding:0 2px 8px;font-size:13px;font-weight:700;color:var(--muted)}
+.scxr{margin-bottom:10px}
+.scxr input{width:100%;min-width:0;height:46px;padding:0 11px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);font-size:15px}
+.scxr input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+.scxr input::placeholder{color:var(--muted);opacity:.7}
+.scxx{width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;padding:0;display:grid;place-items:center}.scxx:hover{background:var(--soft)}
+.scxa{min-height:44px;padding:0 18px;border-radius:999px;font-size:14px}
+/* Tổng quan: tổng frame ROTO nằm cạnh bên phải ô ROTO */
+.ovpair{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ovc.fr{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:color-mix(in srgb,var(--accent) 40%,transparent)}

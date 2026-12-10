@@ -199,9 +199,13 @@ const okCell=k=>{const[t,b]=k.split("|"),x=scT(t);return !!x&&(b==="_"?!x.br.len
 const inTp=k=>{const tp=scFm().tp;if(tp.includes(k))return true;const[t,b]=k.split("|");return b==="_"&&tp.some(x=>x.startsWith(t+"|"))};
 const cellIdx=k=>{const[t,b]=k.split("|"),ti=SC.tasks.findIndex(x=>x.id===t),x=scT(t),bi=x?x.br.findIndex(y=>y.id===b):0;return(ti<0?999:ti)*1000+(bi<0?0:bi)};
 const fmTxt=a=>(a.length?a.join(" + "):"chưa chọn mục nào");
-function ovAgg(ids){const a={shots:0,sts:Object.fromEntries(STS.map(s=>[s,0])),cells:{}};
+/* frame của shot: số "234" hoặc khoảng "1001-1100" (= 100 frame); ghi chú khác không tính */
+const frN=v=>{v=String(v||"").trim();let m;if(/^\d+$/.test(v))return+v;if(m=/^(\d+)\s*[-–~]\s*(\d+)$/.exec(v))return Math.max(0,+m[2]-+m[1]+1);return 0};
+const cellFr=c=>Object.values(c.sh||{}).reduce((n,x)=>n+frN(x.frame),0);
+const isRotoCell=k=>{const t=scT(k.split("|")[0]);return !!t&&scExtra(t).includes("table")};
+function ovAgg(ids){const a={shots:0,sts:Object.fromEntries(STS.map(s=>[s,0])),cells:{},fr:{}};
  ids.forEach(id=>{const b=R.B[id];if(!b)return;a.shots+=b.total;
-  for(const k in b.items){const c=b.items[k];STS.forEach(s=>a.sts[s]+=stat(c,s));a.cells[k]=(a.cells[k]||0)+cntOf(null,c)}});
+  for(const k in b.items){const c=b.items[k];STS.forEach(s=>a.sts[s]+=stat(c,s));a.cells[k]=(a.cells[k]||0)+cntOf(null,c);a.fr[k]=(a.fr[k]||0)+cellFr(c)}});
  return a}
 function ovH(a){const F=scFm(),keys=Object.keys(a.cells).sort((x,y)=>cellIdx(x)-cellIdx(y)),
   tp=keys.filter(inTp).reduce((s,k)=>s+a.cells[k],0),ts=F.ts.reduce((s,k)=>s+sbVal(a.sts,k),0),
@@ -209,7 +213,7 @@ function ovH(a){const F=scFm(),keys=Object.keys(a.cells).sort((x,y)=>cellIdx(x)-
   tpn=F.tp.filter(okCell).sort((x,y)=>cellIdx(x)-cellIdx(y)).map(k=>esc(cellName(...k.split("|")))),
   tsn=SB.filter(s=>F.ts.includes(s.k)).map(s=>s.l);
  return `<div class="ov"><div class="ovl">Pipeline (số cut)</div>`+
-  (keys.length?`<div class="ovg">${keys.map(k=>c(esc(cellName(...k.split("|"))),a.cells[k],inTp(k)?"in":"")).join("")}</div>`:'<div class="empty">Chưa có pipeline.</div>')+
+  (keys.length?`<div class="ovg">${keys.map(k=>{const b=c(esc(cellName(...k.split("|"))),a.cells[k],inTp(k)?"in":"");return isRotoCell(k)&&a.fr[k]>0?`<div class="ovpair">${b}${c("Σ frame",a.fr[k].toLocaleString("en-US"),"fr")}</div>`:b}).join("")}</div>`:'<div class="empty">Chưa có pipeline.</div>')+
   `<div class="ovt"><div><span>Total pipeline</span><b>${tp}</b></div><small>total = ${fmTxt(tpn)}</small></div>`+
   `<div class="ovl">Status</div><div class="ovg">${SB.map(s=>c(s.l,sbVal(a.sts,s.k),s.no?"hold":"")).join("")}</div>`+
   `<div class="ovt"><div><span>Total status</span><b>${ts}</b></div><small>total = ${fmTxt(tsn)}</small></div></div>`}
@@ -331,15 +335,15 @@ function scEdit(id){const e=SC.events.find(x=>x.id===id);if(e.type==="add")scAdd
 const SC_EXTRA={COMP:["note"],MATTE:["codes","note"],ROTO:["table"],MM:["codes","note"]};
 const scExtra=t=>SC_EXTRA[(t.name||"").toUpperCase()]||(t.special==="matte"?SC_EXTRA.MATTE:[]);
 const codesTxt=L=>(L||[]).map(x=>x.c).join("\n");
-function scRotoRow(c,f,n){return `<div class="scrr"><input data-f="c" placeholder="S003_0090" value="${esc(c||"")}" aria-label="Shot code"><input data-f="f" inputmode="numeric" placeholder="234" value="${esc(f||"")}" aria-label="Frame"><input data-f="n" placeholder="full shot" value="${esc(n||"")}" aria-label="Note"><button type="button" class="scrx" aria-label="Xóa dòng" onclick="this.parentNode.remove()">✕</button></div>`}
-function scRotoAdd(tid){const b=document.querySelector("#aT_"+tid+" .scrb");if(!b)return;b.insertAdjacentHTML("beforeend",scRotoRow());const l=b.lastElementChild.querySelector("input");if(l)l.focus()}
-function scRotoRead(tid){const o=[];document.querySelectorAll("#aT_"+tid+" .scrr").forEach(r=>{const g=k=>r.querySelector('[data-f="'+k+'"]').value.trim(),c=g("c").toUpperCase();if(c)o.push({c,f:g("f"),n:g("n")})});return o}
+function scRotoRow(c,f,n){return `<div class="scxr"><input data-f="c" placeholder="S003_0090" value="${esc(c||"")}" aria-label="Shot code"><input data-f="f" inputmode="numeric" placeholder="234" value="${esc(f||"")}" aria-label="Frame"><input data-f="n" placeholder="full shot" value="${esc(n||"")}" aria-label="Note"><button type="button" class="scxx" aria-label="Xóa dòng" onclick="this.parentNode.remove()">✕</button></div>`}
+function scRotoAdd(tid){const b=document.querySelector("#aT_"+tid+" .scxb");if(!b)return;b.insertAdjacentHTML("beforeend",scRotoRow());const l=b.lastElementChild.querySelector("input");if(l)l.focus()}
+function scRotoRead(tid){const o=[];document.querySelectorAll("#aT_"+tid+" .scxr").forEach(r=>{const g=k=>r.querySelector('[data-f="'+k+'"]').value.trim(),c=g("c").toUpperCase();if(c)o.push({c,f:g("f"),n:g("n")})});return o}
 function taskRowH(t,ev){const bl=fbr(t,ev),on=ev&&bl.some(b=>ev.items[K(t.id,b.id)]);
  return `<div class="ev"><label class="chk"><input type="checkbox" id="aC_${t.id}" ${on?"checked":""} onchange="document.getElementById('aR_${t.id}').hidden=!this.checked"> <b>${esc(t.name)}</b></label><div id="aR_${t.id}" ${on?"":"hidden"}><div class="add" style="margin:6px 0 0">${bl.map(b=>`<label>${esc(b.name||"Số lượng")} <input type="number" min="0" id="aN_${t.id}_${b.id}" value="${ev&&ev.items[K(t.id,b.id)]||""}" style="width:90px" oninput="aSum('${t.id}')"></label>`).join("")}${bl.length>1?`<span class="tag" id="aS_${t.id}"></span>`:""}</div>${xfH(t,ev,bl)}</div></div>`}
 function xfH(t,ev,bl){const ex=scExtra(t),k=K(t.id,bl[0].id),one=bl.length===1;let h="";
  if(ex.includes("codes")&&one)h+=`<textarea id="aK_${t.id}" rows="3" placeholder="Shot code (mỗi dòng 1 mã) — gắn với ${esc(t.name)} · WORK">${esc(codesTxt(ev&&ev.codes&&ev.codes[k]))}</textarea>`;
  if(ex.includes("table")&&one){const L=(ev&&ev.codes&&ev.codes[k])||[],rows=L.length?L:[{},{}];
-  h+=`<div class="scrt" id="aT_${t.id}"><div class="scrh"><span>Shot code</span><span>Frame</span><span>Note</span><span></span></div><div class="scrb">${rows.map(x=>scRotoRow(x.c,x.f,x.n)).join("")}</div><button type="button" class="ghost scradd" onclick="scRotoAdd('${t.id}')">+ Thêm dòng</button></div>`}
+  h+=`<div class="scxt" id="aT_${t.id}"><div class="scxh"><span>Shot code</span><span>Frame</span><span>Note</span><span></span></div><div class="scxb">${rows.map(x=>scRotoRow(x.c,x.f,x.n)).join("")}</div><button type="button" class="ghost scxa" onclick="scRotoAdd('${t.id}')">+ Thêm dòng</button></div>`}
  if(ex.includes("note"))h+=`<textarea id="aE_${t.id}" rows="2" placeholder="Note ${esc(t.name)} (không bắt buộc)">${esc((ev&&ev.tnote&&ev.tnote[t.id])||"")}</textarea>`;
  return h?`<div class="xf">${h}</div>`:""}
 function aSum(tid){const o=document.getElementById("aS_"+tid);if(!o)return;let s=0;document.querySelectorAll("#aR_"+tid+" input[type=number]").forEach(e=>s+=Math.floor(+e.value||0));o.textContent="Tổng "+tName(tid)+": "+s}
