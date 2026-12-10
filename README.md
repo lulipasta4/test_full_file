@@ -62,3 +62,10 @@ Mọi đường dẫn trong app là tương đối nên chạy được ở bấ
 - **Tìm kiếm** (🔍 đầu trang): nội dung task, note của task, tên và nội dung Note, không cần gõ dấu.
 - Bảng lịch tham khảo: cột tên tập cố định, các cột còn lại kéo ngang.
 - `modules/index.js`: Counting phải đứng trước Notes.
+
+## Cập nhật giao diện (v7)
+- Thẻ dự án đầu trang vuốt ngang, chỉ còn tiến độ. Thanh tên dự án có menu ⋮ (Sửa màu, avatar; Lưu trữ).
+- Trang dự án có tab **Task | Note**; trang Note giống trang Task (thanh dự án, nút "+ Thêm note").
+- Note: nội dung soạn được định dạng chữ; thêm **Bảng** và **Bảng check** (hàng/cột tiêu đề, gộp/tách ô, cố định hàng/cột, kéo ngang khi rộng). Trạng thái mới **Chờ check**. Giữ vào nhãn trạng thái để đổi nhanh.
+- Lịch: nút "+ Thêm task" cùng hàng với ngày; task xong xuống mục **Done** (thu gọn, vẫn chia theo dự án).
+- Counting: bảng nhập ROTO thiết kế lại; Tổng quan có ô **Σ frame** cạnh ô ROTO (số "234" hoặc khoảng "1001-1100" = 100 frame).
