@@ -205,3 +205,15 @@ s>.cp{text-decoration:line-through;opacity:.55}
 
 /* thẻ công việc: nhãn "đợi ..." khi liên kết note chưa Đã OK */
 .bd.wait{border:1px solid var(--amber);color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,transparent);font-weight:700;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== v7: thẻ dự án vuốt ngang, thanh dự án có menu ⋮, tab Task|Note, lịch có Done ===== */
+.pjs{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pjs::-webkit-scrollbar{display:none}
+.pj{flex:0 0 auto;width:148px;scroll-snap-align:start}
+.phead{flex-wrap:nowrap;gap:10px}.phead .nm{flex:1 1 auto;min-width:0}
+.pmb{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;margin-right:-6px}.pmb:hover{background:var(--soft)}
+.pseg{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:999px}
+.pseg button{min-height:36px;padding:0 20px;border:0;border-radius:999px;background:none;color:var(--muted);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.pseg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.dayh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.dayh h3{margin:0!important}
+.dayadd{min-height:36px;padding:0 14px;font-size:13px;flex:none}
