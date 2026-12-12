@@ -153,7 +153,7 @@ const rt=(id,h,ph)=>`<div class="rt"><div class="rtb"><span class="stp"><button 
 let rtR=null,rtE=null;
 document.addEventListener("selectionchange",()=>{const s=getSelection();if(!s.rangeCount)return;const n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),ed=e&&e.closest&&e.closest(".rte");if(!ed)return;
  rtE=ed;rtR=s.getRangeAt(0).cloneRange();const tb=ed.parentNode.querySelector(".rtb"),cs=getComputedStyle(e),w=+cs.fontWeight||400;
- tb.querySelector(".fsz").value=Math.round(parseFloat(cs.fontSize));tb.querySelector(".fwt").value=[300,400,500,600].reduce((a,v)=>Math.abs(v-w)<Math.abs(a-w)?v:a)});
+ if(tb){tb.querySelector(".fsz").value=Math.round(parseFloat(cs.fontSize));tb.querySelector(".fwt").value=[300,400,500,600].reduce((a,v)=>Math.abs(v-w)<Math.abs(a-w)?v:a)}});   /* ô soạn không có thanh riêng (Note dùng thanh nổi trên bàn phím) thì bỏ qua */
 function rtGo(fn){if(!rtE||!rtE.isConnected||!rtR)return;rtE.focus();const s=getSelection();s.removeAllRanges();s.addRange(rtR);fn(s.getRangeAt(0),s)}
 function fmtC(c,v){rtGo(()=>{document.execCommand("styleWithCSS",false,true);document.execCommand(c,false,v||null)})}
 function rtStyle(prop,val){rtGo((r,s)=>{const sp=document.createElement("span");sp.style[prop]=val;
@@ -166,7 +166,8 @@ function rtW(r){const c=r.commonAncestorContainer;if(!r.collapsed){const w=docum
  const n=r.startContainer;return+getComputedStyle(n.nodeType===1?n:n.parentElement).fontWeight||400}
 function rtBold(){if(!rtE||!rtR)return;const w=rtW(rtR);rtStyle("fontWeight",w>=700?(/T$/.test(rtE.id)?"600":"400"):"800")}
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==="b"&&e.target.closest&&e.target.closest(".rte")){e.preventDefault();rtBold()}});
-function rtSz(d){if(!rtE)return;const v=+rtE.parentNode.querySelector(".fsz").value||14;rtStyle("fontSize",Math.max(8,Math.min(48,v+d))+"px")}
+function rtCurSize(){if(!rtR)return 14;const n=rtR.startContainer,e=n.nodeType===1?n:n.parentElement;return Math.round(parseFloat(getComputedStyle(e).fontSize))||14}
+function rtSz(d){if(!rtE)return;const f=rtE.parentNode.querySelector(".fsz"),v=(f&&+f.value)||rtCurSize();rtStyle("fontSize",Math.max(8,Math.min(48,v+d))+"px")}
 function rtSzSet(v){v=Math.round(+v);if(v>=8&&v<=48)rtStyle("fontSize",v+"px")}
 function rtWt(v){rtStyle("fontWeight",v)}
 function rtPal(b){const p=b.closest(".rt").querySelector(".rtp");p.hidden=!p.hidden}

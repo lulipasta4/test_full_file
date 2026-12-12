@@ -69,3 +69,8 @@ Mọi đường dẫn trong app là tương đối nên chạy được ở bấ
 - Note: nội dung soạn được định dạng chữ; thêm **Bảng** và **Bảng check** (hàng/cột tiêu đề, gộp/tách ô, cố định hàng/cột, kéo ngang khi rộng). Trạng thái mới **Chờ check**. Giữ vào nhãn trạng thái để đổi nhanh.
 - Lịch: nút "+ Thêm task" cùng hàng với ngày; task xong xuống mục **Done** (thu gọn, vẫn chia theo dự án).
 - Counting: bảng nhập ROTO thiết kế lại; Tổng quan có ô **Σ frame** cạnh ô ROTO (số "234" hoặc khoảng "1001-1100" = 100 frame).
+
+## Soạn Note (v8)
+- Thanh công cụ nổi nằm ngay trên bàn phím khi đang gõ trong Nội dung (kéo ngang để chọn): **+** (chèn Văn bản / Bảng / Bảng check), **Aa** (cỡ chữ, độ đậm nhạt), B, I, U, S, màu chữ, xóa định dạng. Khi con trỏ ở trong bảng, các nút bảng hiện thêm bên cạnh (thêm/xóa hàng cột, hàng/cột tiêu đề, gộp/tách ô, cố định hàng/cột, ô check, xóa bảng).
+- Bảng: kéo thanh xám phía trên (cột) và bên trái (hàng) để đổi độ rộng, độ cao. Ô bảng soạn được định dạng chữ.
+- Trạng thái note chọn bằng ô chọn, mặc định "No status".

@@ -1,4 +1,4 @@
-const V="hauky-v17",
+const V="hauky-v18",
  SCOPE=self.registration.scope,
  U=p=>new URL(p,SCOPE).href,
  FILES=["./","index.html","manifest.json","css/base.css","css/modules.css","core/app.js","core/modules.js","modules/index.js","modules/counting/counting.js","modules/counting/counting.css","modules/notes/notes.js","modules/notes/notes.css","modules/search/search.js","modules/search/search.css","logo.jpg","icon-192.png","icon-512.png","icon-maskable-512.png",...Array.from({length:30},(_,i)=>"icons/"+String(i+1).padStart(2,"0")+".jpg")];
