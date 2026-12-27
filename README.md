@@ -74,3 +74,13 @@ Mọi đường dẫn trong app là tương đối nên chạy được ở bấ
 - Thanh công cụ nổi nằm ngay trên bàn phím khi đang gõ trong Nội dung (kéo ngang để chọn): **+** (chèn Văn bản / Bảng / Bảng check), **Aa** (cỡ chữ, độ đậm nhạt), B, I, U, S, màu chữ, xóa định dạng. Khi con trỏ ở trong bảng, các nút bảng hiện thêm bên cạnh (thêm/xóa hàng cột, hàng/cột tiêu đề, gộp/tách ô, cố định hàng/cột, ô check, xóa bảng).
 - Bảng: kéo thanh xám phía trên (cột) và bên trái (hàng) để đổi độ rộng, độ cao. Ô bảng soạn được định dạng chữ.
 - Trạng thái note chọn bằng ô chọn, mặc định "No status".
+
+## Thanh chỉnh chữ dùng chung (v9)
+- Một thanh nổi trên bàn phím cho mọi ô nhập có định dạng: nội dung task, note của task, Note, ô bảng, ô Note đầu project. Kéo ngang để chọn.
+- **B**: chạm = in đậm, giữ = Nhạt / Thường / Vừa / Dày / Đậm. **Căn lề** (trái, giữa, phải, đều). **Danh sách** (ẩn bàn phím để chọn): dấu đầu dòng, đánh số, việc cần làm (☐), thu gồn/mở rộng (▾). **Checkbox** dạng ký hiệu ☐/☑ (bấm để đổi, được lưu cả khi xem). **Thụt vào / thụt ra** (cuối thanh) dùng được cho cả đoạn thường lẫn danh sách.
+- Gõ 6 dấu `-` rồi Enter để tạo đường kẻ; bấm vào đường kẻ rồi nhấn Xóa để bỏ.
+- Mã nằm trong `core/rtbar.js`; module khác gắn thêm qua `window.RtBar` (ctx, onIns, onTbl, persist).
+
+## Nhắc cuối ngày: Nhắc lại
+- Popup và thông báo 17h có thêm nút **Nhắc lại** (số phút cài trong ⚙ Cài đặt, mặc định 30). Task vẫn được nhắc đến khi bạn bấm Đã xong hoặc Dời.
+- Khi app đã đóng hẳn, thời điểm nhắc lại được áp dụng khi mở app lần sau (Chrome không cho hẹn giờ chắc chắn ở nền).

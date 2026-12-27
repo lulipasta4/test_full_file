@@ -221,10 +221,11 @@ function ovH(a){const F=scFm(),keys=Object.keys(a.cells).sort((x,y)=>cellIdx(x)-
 /* ---- Note đầu project: gõ @ để gắn note, nội dung note hiện bên dưới ---- */
 const pnSeg=pid=>SC.pn[pid]||[];
 function pnViewH(pid){const L=pnSeg(pid);if(!L.length)return'<div class="scpe">Chưa có note. Bấm ✎ để ghi; gõ @ để gắn note.</div>';
- return L.map(x=>x.n?(window.NotesAPI?NotesAPI.refH(x.n):""):`<div class="scpt">${esc(x.t)}</div>`).join("")}
+ return L.map((x,i)=>x.n?(window.NotesAPI?NotesAPI.refH(x.n):""):x.h!==undefined?`<div class="scpt" data-own="p|${pid}|${i}">${x.h}</div>`:`<div class="scpt">${esc(x.t||"")}</div>`).join("")}
+if(window.RtBar)RtBar.persist.p=(a,i,v)=>{const g=SC.pn[a[1]]&&SC.pn[a[1]][+a[2]];if(g&&g.h!==undefined){g.h=RtBar.tog(g.h,i,v);save()}};
 function pnH(pid){if(!pid)return"";const ed=scF.pne===pid;
  return `<div class="scpn"><div class="scpnh"><span>Note</span>${ed?"":scIb("pen","Sửa note của project","scPnEdit('"+pid+"')","sm")}</div>`+
-  (ed?`<div class="scpe2" id="scPnE" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note của project" data-ph="Ghi note; gõ @ để gắn note">${window.NotesAPI?NotesAPI.edH(pnSeg(pid)):""}</div><div class="scpna"><button class="ghost" onclick="scPnCancel()">Hủy</button><button class="btn" onclick="scPnSave('${pid}')">Lưu</button></div>`:pnViewH(pid))+`</div>`}
+  (ed?`<div class="scpe2 rte" id="scPnE" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note của project" data-ph="Ghi note; gõ @ để gắn note">${window.NotesAPI?NotesAPI.edH(pnSeg(pid)):""}</div><div class="scpna"><button class="ghost" onclick="scPnCancel()">Hủy</button><button class="btn" onclick="scPnSave('${pid}')">Lưu</button></div>`:pnViewH(pid))+`</div>`}
 function scPnEdit(pid){scF.pne=pid;renderSC();const e=$("scPnE");if(e){if(window.NotesAPI)NotesAPI.bind(e,()=>pid,true);e.focus()}}
 function scPnCancel(){scF.pne="";renderSC()}
 function scPnSave(pid){const e=$("scPnE"),L=window.NotesAPI?NotesAPI.serMulti(e):[];if(L.length)SC.pn[pid]=L;else delete SC.pn[pid];scF.pne="";save();renderSC()}

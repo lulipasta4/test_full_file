@@ -60,13 +60,13 @@
 .ntmh{padding:6px 10px 4px;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);margin-top:2px}
 
 /* ===== v7: Note giống trang task; bảng; nhãn trạng thái giữ để đổi ===== */
-.ntsc.chk,.ntst.chk,.nlk.chk,.ntrh.chk{--nc:#8E6BB5}
+.ntsc.ckw,.ntst.ckw,.nlk.ckw,.ntrh.ckw{--nc:#8E6BB5}
 .addbox .ntform{background:none;padding:4px 4px 2px;margin:0}
 .nthint{margin:-4px 2px 10px;font-size:12px;color:var(--muted)}
 .ntst{font:inherit;font-size:12px;font-weight:800;cursor:pointer;min-height:32px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .ntst.none{border:1px dashed var(--line);background:none;color:var(--muted);font-weight:500}
 .ntstm button{display:flex;align-items:center;min-height:44px}.ntstm button i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--nc,var(--muted));margin-right:10px;flex:none}
-.ntstm .doing{--nc:#3E6FB0}.ntstm .ok{--nc:#5E8A5A}.ntstm .fix{--nc:#D9822B}.ntstm .resend{--nc:#C8553D}.ntstm .wait{--nc:#C5993E}.ntstm .chk{--nc:#8E6BB5}.ntstm .recv{--nc:#3C8D93}.ntstm .omit{--nc:#7A8794}
+.ntstm .doing{--nc:#3E6FB0}.ntstm .ok{--nc:#5E8A5A}.ntstm .fix{--nc:#D9822B}.ntstm .resend{--nc:#C8553D}.ntstm .wait{--nc:#C5993E}.ntstm .ckw{--nc:#8E6BB5}.ntstm .recv{--nc:#3C8D93}.ntstm .omit{--nc:#7A8794}
 .ntstm .cur{font-weight:800;background:var(--soft)}
 .ntb{white-space:normal}
 .ntblk{position:relative;margin:0 0 10px}
@@ -82,7 +82,6 @@
 .ntbl th{background:var(--soft);font-weight:600}
 .ntbl td.ck,.ntbl th.ck{min-width:84px;text-align:center}
 .ntbl .fz{background-clip:padding-box;box-shadow:inset -1px 0 0 var(--line),inset 0 -1px 0 var(--line)}
-.ntbl th.fz,.ntbl td.fz{background:var(--soft)}
 .ntbl td.sel,.ntbl th.sel{outline:2px solid var(--accent);outline-offset:-2px}
 .ntce{min-height:44px;padding:11px 10px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
 .ntck2{width:24px;height:24px;margin:10px;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
@@ -93,22 +92,6 @@
 .ntadd0{min-height:44px;padding:0 16px;font-size:13px}
 .ntbc{display:flex;justify-content:flex-end;gap:4px;margin-bottom:4px}.ntbc button{width:40px;height:32px;font-size:13px}
 .rt .ntrich{min-height:96px;max-height:none;padding:10px 12px;font-size:14px;line-height:1.55}
-#ntKb{position:fixed;left:0;right:0;bottom:0;z-index:97;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.12)}#ntKb[hidden]{display:none}
-.ntkbs{display:flex;align-items:center;gap:2px;overflow-x:auto;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));scrollbar-width:none;-webkit-overflow-scrolling:touch}.ntkbs::-webkit-scrollbar{display:none}
-.kb{flex:none;min-width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0 6px;font-family:inherit;font-size:16px}
-.kb.on{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--accent)}.kb:active{background:var(--soft)}
-.kb.tx{font-size:17px}.kb .ka{font-weight:700;line-height:1}.kb .kx{font-size:16px}.kb .kx sub{font-size:10px}
-#ntKbBar{display:block;width:20px;height:3px;border-radius:2px;background:var(--ink);margin-top:1px}.kb[data-p="col"]{align-content:center}
-.ksep{flex:none;width:1px;height:26px;background:var(--line);margin:0 4px}
-#ntKb:not(.intbl) .tbo{display:none}
-#ntKbp{padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface)}#ntKbp[hidden]{display:none}
-.kbt{font-size:12px;color:var(--muted);margin:0 2px 8px}
-.kbg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kbg button{min-height:64px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:13px;cursor:pointer}
-.kbr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kbr button{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;padding:0 10px}
-.kbr b{min-width:30px;text-align:center;font-size:16px}.kbs{flex:1}
-.kbr .kbc{width:36px;min-width:36px;height:36px;min-height:36px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);padding:0}
-html.ntkb{scroll-padding-bottom:84px}
-.addbox .ntform{padding-bottom:72px}   /* chừa chỗ cho thanh công cụ nổi, cố định (không đổi chiều cao trang khi thanh hiện/ẩn) */
 /* bảng khi soạn: thanh xám để kéo đổi kích thước (giống bảng tính) */
 .ntbl{table-layout:fixed;min-width:0}
 .ntbl td,.ntbl th{min-width:0}
@@ -124,3 +107,14 @@ html.ntkb{scroll-padding-bottom:84px}
 .ntbl .ntce:empty::before{content:""}
 .ntbw:not(.ed) .ntbl td,.ntbw:not(.ed) .ntbl th{padding:8px 10px;overflow-wrap:anywhere}
 .ntbl td.sel,.ntbl th.sel{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* ===== v9 ===== */
+.nth2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px -6px 2px 0}
+.ntcard .ntn{padding:0 0 2px;font-size:15px}
+.ntacts{gap:6px;margin-top:8px}.ntacts .ghost{min-height:30px;padding:0 12px;font-size:12px;border-radius:999px}
+.ntsr{align-items:flex-start;font-size:13px;padding:8px 10px}.ntsx{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.ntsp{display:block;margin-top:2px;font-size:11px;font-weight:500;color:var(--muted)}
+.ntsr .d{margin-top:5px}
+.nlb{white-space:normal;max-width:100%}.nlb .ntbw{margin:6px 0}
+.ntrb{white-space:normal}.ntrb .ntbw{margin:6px 0}
+.nlk{font-size:.92em;max-width:100%;overflow-wrap:anywhere}

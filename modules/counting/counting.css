@@ -65,3 +65,7 @@
 /* Tổng quan: tổng frame ROTO nằm cạnh bên phải ô ROTO */
 .ovpair{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .ovc.fr{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+
+/* ô Note đầu project: soạn bằng ô định dạng chung (.rte) */
+.scpe2.rte{min-height:72px;max-height:none;padding:9px 11px;font-size:14px;line-height:1.55}
+.scpt{margin:4px 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}

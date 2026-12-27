@@ -13,26 +13,33 @@ try{const r=localStorage.getItem(KEY);
  else{const o=localStorage.getItem("film-project-v1");if(o){const j=JSON.parse(o);
   S.tasks=(j.tasks||[]).map(t=>({id:t.id,pid:"p0",t:t.t,stage:t.phase,due:t.due||"",note:t.note||"",st:t.st}));
   if(j.title&&j.title!=="Tên phim của bạn")S.projects[0].name=j.title}}}catch(e){}
-S.cfg=Object.assign({scheme:"auto",follow:"view",eod:true,eodT:"17:00"},S.cfg||{});
+S.cfg=Object.assign({scheme:"auto",follow:"view",eod:true,eodT:"17:00",eodSn:30},S.cfg||{});
 let mig=false;
-S.projects.forEach(p=>{p.ms=(p.ms||[]).map(m=>({id:m.id,k:m.k==="shot"?"nap":m.k,d:m.d||"",t:m.t!==undefined?m.t:(m.n||""),n:m.t!==undefined?(m.n||""):"",st:m.st==="done"?"done":"doing",rec:m.rec||"",kr:m.kr||"",sub:m.sub||"extra",fb:m.fb||"",rm:m.rm||"",rmt:m.rmt||"",rmf:!!m.rmf,eodf:m.eodf||""}))});
+S.projects.forEach(p=>{p.ms=(p.ms||[]).map(m=>({id:m.id,k:m.k==="shot"?"nap":m.k,d:m.d||"",t:m.t!==undefined?m.t:(m.n||""),n:m.t!==undefined?(m.n||""):"",st:m.st==="done"?"done":"doing",rec:m.rec||"",kr:m.kr||"",sub:m.sub||"extra",fb:m.fb||"",rm:m.rm||"",rmt:m.rmt||"",rmf:!!m.rmf,eodf:m.eodf||"",eodn:m.eodn||0}))});
 (S.tasks||[]).forEach(t=>{const p=S.projects.find(x=>x.id===t.pid);if(p){p.ms.push({id:t.id,k:"check",d:t.due||"",t:t.t||"",n:t.note||"",st:t.st==="done"?"done":"doing",rec:"",kr:""});mig=true}});S.tasks=[];
 window.AppHooks={projBar:[],projPage:[],save:[],live:null,hydrate:null,badges:null};  /* module gắn thêm nút / trang vào trang dự án */
 const save=()=>{AppHooks.save.forEach(f=>{try{f()}catch(e){console.error(e)}});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}snap()};   /* hook save: module (Note) chạy trước khi ghi để không cần ghi 2 lần */
 /* IndexedDB nhỏ: chia sẻ dữ liệu với service worker (nhắc khi app đóng, nút Đã xong trên thông báo) */
 const idb=(m,k,v)=>new Promise(res=>{try{const q=indexedDB.open("hauky",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onerror=()=>res(null);
  q.onsuccess=()=>{const db=q.result,tx=db.transaction("kv",m==="get"?"readonly":"readwrite"),st=tx.objectStore("kv"),r=m==="get"?st.get(k):st.put(v,k);tx.oncomplete=()=>{db.close();res(m==="get"?r.result:true)};tx.onerror=()=>res(null)}}catch(e){res(null)}});
-let snT=0;function snap(){clearTimeout(snT);snT=setTimeout(()=>{const t=ymd(new Date()),L=[];S.projects.forEach(p=>{if(p.st==="done")return;(p.ms||[]).forEach(m=>{if(m.st!=="done"&&m.d>=addDays(t,-1)&&m.d<=addDays(t,14))L.push({pid:p.id,id:m.id,k:m.k,d:m.d,t:plain(m.t),p:pname(p)})})});idb("set","snap",{eod:S.cfg.eod,eodT:S.cfg.eodT,items:L})},600)}
+let snT=0;function snap(){clearTimeout(snT);snT=setTimeout(()=>{const t=ymd(new Date()),L=[];S.projects.forEach(p=>{if(p.st==="done")return;(p.ms||[]).forEach(m=>{if(m.st!=="done"&&m.d>=addDays(t,-1)&&m.d<=addDays(t,14))L.push({pid:p.id,id:m.id,k:m.k,d:m.d,t:plain(m.t),p:pname(p)})})});idb("set","snap",{eod:S.cfg.eod,eodT:S.cfg.eodT,sn:S.cfg.eodSn,items:L})},600)}
 if(mig)save();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-/* văn bản định dạng: giữ b, i, u, s, màu chữ, cỡ chữ, độ đậm nhạt, xuống dòng */
-function cleanNode(n){let o="";n.childNodes.forEach(c=>{
+/* văn bản định dạng: giữ b, i, u, s, màu, cỡ chữ, độ đậm nhạt, căn lề, thụt lề, danh sách, đường kẻ, ô checkbox, xuống dòng */
+function cleanNode(n){let o="";const nb=()=>!o||/(<br>|<\/div>|<\/ul>|<\/ol>|<hr>)$/.test(o);
+ n.childNodes.forEach(c=>{
  if(c.nodeType===3){o+=esc(c.nodeValue.replace(/\u200b/g,""));return}if(c.nodeType!==1)return;
- const t=c.tagName;if(t==="BR"){o+="<br>";return}
+ const t=c.tagName;if(t==="BR"){o+="<br>";return}if(t==="HR"){o+="<hr>";return}
  if(t==="SPAN"&&c.dataset&&c.dataset.nid){o+=`<span class="nlk" data-nid="${esc(c.dataset.nid)}"${c.dataset.wait?' data-wait="1"':""}></span>`;return}   /* chip @note: chỉ lưu ID, chữ hiện theo note */
- let x=cleanNode(c);if(t==="DIV"||t==="P"){o+=(o&&!o.endsWith("<br>")?"<br>":"")+x;return}
+ if(t==="SPAN"&&c.classList.contains("ckb")){o+=`<span class="ckb"${c.dataset.ck==="1"?' data-ck="1"':""}></span>`;return}   /* ô checkbox dạng ký hiệu */
+ const al=(c.dataset&&c.dataset.al)||(c.style&&c.style.textAlign)||"",A=["center","right","justify"].includes(al)?al:"",
+  lv=Math.max(0,Math.min(6,+((c.dataset&&c.dataset.in)||0)||(c.style&&parseInt(c.style.marginLeft)>0?Math.round(parseInt(c.style.marginLeft)/40):0)));
+ if(t==="UL"||t==="OL"){const k=c.classList.contains("td")?"td":c.classList.contains("tg")?"tg":"",g=t.toLowerCase();o+=`<${g}${k?` class="${k}"`:""}>${cleanNode(c)}</${g}>`;return}
+ if(t==="LI"){o+=`<li${c.dataset.ck==="1"?' data-ck="1"':""}${c.classList.contains("closed")?' class="closed"':""}${A?` data-al="${A}"`:""}>${cleanNode(c)}</li>`;return}
+ let x=cleanNode(c);
+ if(t==="DIV"||t==="P"||t==="BLOCKQUOTE"){if(A||lv){o+=`<div${A?` data-al="${A}"`:""}${lv?` data-in="${lv}"`:""}>${x}</div>`;return}o+=(nb()?"":"<br>")+x;return}
  const st=c.style||{},fw=st.fontWeight==="bold"||st.fontWeight==="bolder"?700:(/^\d+$/.test(st.fontWeight||"")?+st.fontWeight:0),
   b=t==="B"||t==="STRONG"||fw>=700,i=t==="I"||t==="EM"||st.fontStyle==="italic",td=String(st.textDecorationLine||st.textDecoration||""),
   u=t==="U"||td.includes("underline"),sk=t==="S"||t==="STRIKE"||t==="DEL"||td.includes("line-through"),
@@ -82,10 +89,10 @@ function row(it,pid,gd){
  <button class="stb${d?" on":""}" aria-label="${d?"Done. Bấm để chuyển về Doing":"Doing. Bấm để chuyển sang Done"}" onclick="tog('${pid}','${it.id}')">${d?"✓":""}</button>
  <span class="bd k${it.red?" red":""}">${LAB[it.k]}</span>${nap?`<span class="bd s">${SUBL[it.sub]}</span>`:""}${AppHooks.badges?AppHooks.badges(it):""}
  ${hasR?`<span class="rmc">🔔 ${it.rmt} - ${fmt(it.rm)}</span>`:""}<div class="mn"><button class="mb" aria-label="Tùy chọn" onclick="openMenu(this,'${pid}','${it.id}')">⋮</button></div></div>
- <div class="tt" data-pid="${pid}" data-id="${it.id}">${SCH.includes(it.k)?(esc(epLabel(plain(it.t)))||"—"):((AppHooks.live?AppHooks.live(chipH(it.t),it.id):chipH(it.t))||"—")}</div>`+
+ <div class="tt" data-pid="${pid}" data-id="${it.id}" data-own="t|${pid}|${it.id}">${SCH.includes(it.k)?(esc(epLabel(plain(it.t)))||"—"):((AppHooks.live?AppHooks.live(chipH(it.t),it.id):chipH(it.t))||"—")}</div>`+
  (it.d&&it.d!==gd?`<div class="sd1">날짜 ${fmt(it.d)}</div>`:"")+
  (nap&&meta?`<hr class="dv"><div class="sd">${meta}</div>`:"")+
- (it.note?`<div class="nb"><div class="nl">Note</div><div class="nt">${it.note}</div><button class="more" hidden onclick="moreNote(this)">Xem thêm</button></div>`:"")+`</div>`}
+ (it.note?`<div class="nb"><div class="nl">Note</div><div class="nt" data-own="tn|${pid}|${it.id}">${it.note}</div><button class="more" hidden onclick="moreNote(this)">Xem thêm</button></div>`:"")+`</div>`}
 /* menu ⋮ của thẻ: Sửa, Thêm vào lịch, Xóa (luôn hỏi xác nhận) */
 let cpLast={t:0,k:""};
 document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest(".cp"),tt=c&&c.closest(".tt");if(!tt||!tt.dataset.id)return;
@@ -113,7 +120,7 @@ addEventListener("load",fitNotes);addEventListener("resize",fitNotes);
 /* nhắc giờ */
 const rmH=(px,it)=>`<div class="rw rm"><span class="ri">🔔 Nhắc</span>${dp(px+"M",it.rm)}<input type="time" id="${px}MT" value="${it.rmt||""}" aria-label="Giờ nhắc"><button type="button" class="ghost x" aria-label="Bỏ nhắc" onclick="dpPut('${px}M','');$('${px}MT').value=''">✕</button></div>`;
 function rmRead(px,d){const t=$(px+"MT").value;let r=gv(px+"M");if(!t)r="";else if(!r)r=d;if(t&&"Notification"in window&&Notification.permission==="default")Notification.requestPermission();return{rm:r,rmt:t}}
-const plain=h=>new DOMParser().parseFromString((h||"").replace(/<br\s*\/?>/gi," "),"text/html").body.textContent.trim();
+const plain=h=>new DOMParser().parseFromString((h||"").replace(/<br\s*\/?>|<\/(li|div|p)>|<hr\s*\/?>/gi," "),"text/html").body.textContent.replace(/\s+/g," ").trim();
 function notify(x){if(!("Notification"in window)||Notification.permission!=="granted")return;const o={body:plain(x.m.t)||LAB[x.m.k],tag:x.m.id,icon:"icon-192.png"},ti="🔔 "+LAB[x.m.k]+" · "+pname(x.p);
  if(navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(ti,o)).catch(()=>new Notification(ti,o));else new Notification(ti,o)}
 let dueL=[];
@@ -143,12 +150,9 @@ function dpRender(){const y=dpM.getFullYear(),m=dpM.getMonth(),off=(new Date(y,m
 
 /* ô nhập có định dạng: in đậm, nghiêng, gạch chân, đổi màu */
 const RC=["#D64545","#E08A1E","#2E9E5B","#2F7BD9","#9B59B6","#8A6D3B"],NP='tabindex="-1" onmousedown="event.preventDefault()"';
-const rt=(id,h,ph)=>`<div class="rt"><div class="rtb"><span class="stp"><button type="button" ${NP} onclick="rtSz(-1)" aria-label="Giảm cỡ chữ">−</button><input type="text" class="fsz" inputmode="numeric" value="${/T$/.test(id)?15:14}" aria-label="Cỡ chữ" onfocus="this.select()" onchange="rtSzSet(this.value)"><button type="button" ${NP} onclick="rtSz(1)" aria-label="Tăng cỡ chữ">+</button></span>`+
- `<select class="fwt" aria-label="Độ đậm nhạt" onchange="rtWt(this.value)">${[[300,"Nhạt"],[400,"Thường"],[500,"Vừa"],[600,"Dày"]].map(w=>`<option value="${w[0]}"${w[0]===(/T$/.test(id)?600:400)?" selected":""}>${w[1]}</option>`).join("")}</select>`+
- `<button type="button" ${NP} onclick="rtBold()" aria-label="In đậm"><b>B</b></button><button type="button" ${NP} onclick="fmtC('italic')" aria-label="In nghiêng"><i>I</i></button><button type="button" ${NP} onclick="fmtC('underline')" aria-label="Gạch chân"><u>U</u></button><button type="button" ${NP} onclick="fmtC('strikeThrough')" aria-label="Gạch ngang (취소선)"><s>S</s></button>`+
- `<button type="button" class="ac" ${NP} onclick="rtPal(this)" aria-label="Màu chữ">A<i></i></button><button type="button" ${NP} onclick="fmtC('removeFormat')" aria-label="Xóa định dạng">Tx</button></div>`+
- `<div class="rtp" hidden>`+RC.map(c=>`<button type="button" class="cs" ${NP} style="background:${c}" onclick="fmtC('foreColor','${c}');this.closest('.rt').style.setProperty('--ac','${c}');rtPal(this)" aria-label="Màu chữ ${c}"></button>`).join("")+`</div>`+
- `<div class="rte" id="${id}" contenteditable="true" data-ph="${ph}">${/T$/.test(id)&&AppHooks.hydrate?AppHooks.hydrate(h):h}</div></div>`;
+/* ô soạn có định dạng. Thanh chỉnh chữ là thanh nổi dùng chung (core/rtbar.js) */
+const rtEd=h=>(h||"").replace(/<span class="ckb"/g,'<span class="ckb" contenteditable="false"');
+const rt=(id,h,ph)=>`<div class="rt"><div class="rte" id="${id}" contenteditable="true" data-ph="${ph}">${rtEd(/T$/.test(id)&&AppHooks.hydrate?AppHooks.hydrate(h):h)}</div></div>`;
 /* lưu vùng chọn trong ô nhập để các nút (kể cả ô số, ô chọn) áp dụng đúng chỗ */
 let rtR=null,rtE=null;
 document.addEventListener("selectionchange",()=>{const s=getSelection();if(!s.rangeCount)return;const n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),ed=e&&e.closest&&e.closest(".rte");if(!ed)return;
@@ -352,13 +356,13 @@ function applyTheme(){const mo=S.cfg.follow==="now"?new Date().getMonth():cur.ge
  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=v.bg}
 
 /* cài đặt, sao lưu */
-function openSet(){$("stScheme").value=S.cfg.scheme;$("stFollow").value=S.cfg.follow;$("stEod").value=S.cfg.eod?"1":"0";$("stEodT").value=S.cfg.eodT;$("setBg").hidden=false}
+function openSet(){$("stScheme").value=S.cfg.scheme;$("stFollow").value=S.cfg.follow;$("stEod").value=S.cfg.eod?"1":"0";$("stEodT").value=S.cfg.eodT;$("stEodSn").value=S.cfg.eodSn||30;$("setBg").hidden=false}
 function setCfg(k,v){S.cfg[k]=v;save();renderCal()}
 function exportData(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="lich-hau-ky-"+ymd(new Date())+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
 function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!Array.isArray(j.projects))throw 0;
  if(!confirm("Thay toàn bộ dữ liệu hiện tại bằng file sao lưu này?"))return;
  j.projects.forEach(p=>(p.ms||[]).forEach(m=>{m.t=cleanHtml(m.t||"");m.n=cleanHtml(m.n||"")}));
- S=Object.assign({projects:[],hide:[],tasks:[]},j);S.cfg=Object.assign({scheme:"auto",follow:"view",eod:true,eodT:"17:00"},S.cfg||{});S.fmt=2;save();location.reload()}catch(e){alert("File sao lưu không hợp lệ.")}};r.readAsText(f);inp.value=""}
+ S=Object.assign({projects:[],hide:[],tasks:[]},j);S.cfg=Object.assign({scheme:"auto",follow:"view",eod:true,eodT:"17:00",eodSn:30},S.cfg||{});S.fmt=2;save();location.reload()}catch(e){alert("File sao lưu không hợp lệ.")}};r.readAsText(f);inp.value=""}
 
 /* ===== NHẮC CUỐI NGÀY =====
    Đến giờ đã đặt (mặc định 17:00) mà mục của HÔM NAY chưa Done thì nhắc: popup trong app, hoặc thông báo hệ thống (có nút Đã xong / Dời)
@@ -366,26 +370,29 @@ function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReade
 const findMs=(pid,id)=>{const p=S.projects.find(x=>x.id===pid);return p&&(p.ms||[]).find(x=>x.id===id)};
 const created=id=>{const n=parseInt(String(id).slice(0,-4),36);return n>1.5e12&&n<4e12?n:0};
 let eodQ=[];
-function eodDue(){const now=new Date(),t=ymd(now);if(!S.cfg.eod||!/^\d\d:\d\d$/.test(S.cfg.eodT||""))return[];const lim=new Date(t+"T"+S.cfg.eodT).getTime();if(now.getTime()<lim)return[];
- const r=[];S.projects.forEach(p=>{if(p.st==="done")return;(p.ms||[]).forEach(m=>{if(m.d!==t||m.st==="done"||m.eodf===t)return;const c=created(m.id);if(c&&c>lim)return;r.push({p,m})})});return r}
+function eodDue(){const now=new Date(),t=ymd(now),nm=now.getTime();if(!S.cfg.eod||!/^\d\d:\d\d$/.test(S.cfg.eodT||""))return[];const lim=new Date(t+"T"+S.cfg.eodT).getTime();if(nm<lim)return[];
+ const r=[];S.projects.forEach(p=>{if(p.st==="done")return;(p.ms||[]).forEach(m=>{if(m.d!==t||m.st==="done")return;
+  if(m.eodn){if(m.eodn<=nm)r.push({p,m});return}   /* đã bấm "Nhắc lại": đến giờ hẹn thì nhắc tiếp */
+  if(m.eodf===t)return;const c=created(m.id);if(c&&c>lim)return;r.push({p,m})})});return r}
 async function checkEod(){const n=eodDue();if(!n.length){eodShow();return}
- const t=ymd(new Date());n.forEach(x=>{x.m.eodf=t});save();eodQ=eodQ.concat(n.map(x=>({pid:x.p.id,id:x.m.id})));
+ const t=ymd(new Date());n.forEach(x=>{x.m.eodf=t;x.m.eodn=0});save();eodQ=eodQ.concat(n.map(x=>({pid:x.p.id,id:x.m.id})));
  if(document.visibilityState!=="visible"){const sent=(await idb("get","sent"))||{};n.forEach(x=>{if(sent[x.m.id]!==t){sent[x.m.id]=t;eodNotify(x)}});await idb("set","sent",sent)}
  eodShow()}
 function eodNotify(x){if(!("Notification"in window)||Notification.permission!=="granted")return;const tx=plain(x.m.t),ti="🚨 Còn task chưa hoàn thành",
- o={body:LAB[x.m.k]+" · "+pname(x.p)+(tx?" — "+tx:""),tag:"eod-"+x.m.id,icon:"icon-192.png",badge:"icon-192.png",requireInteraction:true,actions:[{action:"done",title:"Đã xong"},{action:"move",title:"Dời"}],data:{pid:x.p.id,id:x.m.id}};
+ o={body:LAB[x.m.k]+" · "+pname(x.p)+(tx?" — "+tx:""),tag:"eod-"+x.m.id,icon:"icon-192.png",badge:"icon-192.png",requireInteraction:true,actions:[{action:"done",title:"Đã xong"},{action:"move",title:"Dời"},{action:"snooze",title:"Nhắc lại"}],data:{pid:x.p.id,id:x.m.id}};
  if(navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(ti,o)).catch(()=>{});else new Notification(ti,{body:o.body})}
 function eodShow(){eodQ=eodQ.filter(q=>{const m=findMs(q.pid,q.id);return m&&m.st!=="done"});
  if(!eodQ.length||document.visibilityState!=="visible"){if(!eodQ.length)$("eodBg").hidden=true;return}
  $("eodL").innerHTML=eodQ.map(q=>{const p=S.projects.find(x=>x.id===q.pid),m=findMs(q.pid,q.id);
-  return `<div class="eoi" style="--c:${col(q.pid)}"><div class="eot"><span class="bd k">${LAB[m.k]}</span><small>${esc(pname(p))}</small></div><div class="eoc">${esc(plain(m.t)||"—")}</div><div class="eob"><button class="btn" onclick="eodDone('${q.pid}','${q.id}')">Đã xong</button><button class="ghost" onclick="eodMove('${q.pid}','${q.id}')">Dời</button></div></div>`}).join("");
+  return `<div class="eoi" style="--c:${col(q.pid)}"><div class="eot"><span class="bd k">${LAB[m.k]}</span><small>${esc(pname(p))}</small></div><div class="eoc">${esc(plain(m.t)||"—")}</div><div class="eob"><button class="btn" onclick="eodDone('${q.pid}','${q.id}')">Đã xong</button><button class="ghost" onclick="eodMove('${q.pid}','${q.id}')">Dời</button><button class="ghost" onclick="eodSnooze('${q.pid}','${q.id}')">Nhắc lại ${+S.cfg.eodSn||30}′</button></div></div>`}).join("");
  $("eodBg").hidden=false}
 function eodDone(pid,id){const m=findMs(pid,id);if(m){m.st="done";save()}eodShow();render()}
 function eodMove(pid,id){gotoEdit(pid,id)}
+function eodSnooze(pid,id,ts,min){const m=findMs(pid,id);if(m){m.eodn=(ts||Date.now())+(+min||+S.cfg.eodSn||30)*60000;save()}eodQ=eodQ.filter(q=>q.id!==id);eodShow()}
 function gotoEdit(pid,id){const m=findMs(pid,id),p=S.projects.find(x=>x.id===pid);if(!m||!p)return;eodQ=eodQ.filter(q=>q.id!==id);$("eodBg").hidden=true;editId=id;
  if(m.d&&shown(p))goCal(m.d);else openProject(pid);render();setTimeout(()=>{const e=document.querySelector(".tk.edit");if(e)e.scrollIntoView({block:"center",behavior:"smooth"})},80)}
 async function eodDrain(){const q=(await idb("get","queue"))||[];if(!q.length)return;await idb("set","queue",[]);let ch=false;
- q.forEach(a=>{const m=a.action==="done"&&findMs(a.pid,a.id);if(m&&m.st!=="done"){m.st="done";ch=true}});if(ch){save();render()}eodShow()}
+ q.forEach(a=>{const m=findMs(a.pid,a.id);if(!m||m.st==="done")return;if(a.action==="done"){m.st="done";ch=true}else if(a.action==="snooze"){m.eodn=(a.ts||Date.now())+(+a.min||30)*60000;ch=true}});if(ch){save();render()}eodShow()}
 function askPerm(){if("Notification"in window&&Notification.permission==="default")Notification.requestPermission()}
 function setEod(k,v){S.cfg[k]=v;save();if(k==="eod"&&v)askPerm();eodPeriodic();checkEod()}
 function testEod(){if(!("Notification"in window)){alert("Trình duyệt này không hỗ trợ thông báo.");return}
@@ -395,7 +402,7 @@ function testEod(){if(!("Notification"in window)){alert("Trình duyệt này kh�
 async function eodPeriodic(){try{const r=await navigator.serviceWorker.ready;if(!r.periodicSync)return;if(!S.cfg.eod){await r.periodicSync.unregister("eod-check");return}
  const st=await navigator.permissions.query({name:"periodic-background-sync"});if(st.state==="granted")await r.periodicSync.register("eod-check",{minInterval:3600000})}catch(e){}}
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type!=="eod")return;
- if(d.action==="done"){const m=findMs(d.pid,d.id);if(m&&m.st!=="done"){m.st="done";save();render()}eodShow()}else gotoEdit(d.pid,d.id)});
+ if(d.action==="done"){const m=findMs(d.pid,d.id);if(m&&m.st!=="done"){m.st="done";save();render()}eodShow()}else if(d.action==="snooze")eodSnooze(d.pid,d.id,d.ts,d.min);else gotoEdit(d.pid,d.id)});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)eodDrain().then(checkEod)});
 document.addEventListener("click",()=>{if(S.cfg.eod)askPerm()},{once:true});
 
@@ -411,6 +418,7 @@ function showSplash(){const sp=$("splash"),q=new URLSearchParams(location.search
  sp.onclick=close;
  const im=new Image();im.onload=()=>{if(done)return;sp.style.backgroundImage=`url("${u}")`;sp.classList.add("has");start(/\.gif$/i.test(u))};im.onerror=()=>start(false);im.src=u;
  spT.push(setTimeout(()=>start(false),7000))}
+RtBar.init();RtBar.persist.t=(a,i,v)=>{const m=findMs(a[1],a[2]);if(m){m.t=RtBar.tog(m.t,i,v);save()}};RtBar.persist.tn=(a,i,v)=>{const m=findMs(a[1],a[2]);if(m){m.n=RtBar.tog(m.n,i,v);save()}};
 render();
 const QP=new URLSearchParams(location.search),eodGo=QP.get("eod")==="move"?{pid:QP.get("pid"),id:QP.get("id")}:null;
 if(eodGo)$("splash").hidden=true;else showSplash();

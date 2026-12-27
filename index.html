@@ -61,6 +61,8 @@
  <div class="lbl">Màu giao diện theo</div><select id="stFollow" onchange="setCfg('follow',this.value)"><option value="view">Tháng đang xem trên lịch</option><option value="now">Tháng hiện tại</option></select>
  <div class="lbl">Nhắc cuối ngày</div>
  <div class="eodrow"><select id="stEod" aria-label="Bật hoặc tắt nhắc cuối ngày" onchange="setEod('eod',this.value==='1')"><option value="1">Bật</option><option value="0">Tắt</option></select><input type="time" id="stEodT" aria-label="Giờ nhắc cuối ngày" onchange="setEod('eodT',this.value||'17:00')"></div>
+ <div class="lbl" style="margin-top:10px">Nhắc lại sau (phút)</div>
+ <input type="number" id="stEodSn" min="1" max="240" step="1" inputmode="numeric" aria-label="Số phút nhắc lại" onchange="setEod('eodSn',Math.max(1,Math.min(240,Math.round(+this.value)||30)))">
  <p class="sub" style="margin:8px 0 0;font-size:11.5px">Đến giờ này mà mục của hôm nay chưa Done, app sẽ nhắc kèm hai nút Đã xong và Dời.</p>
  <div class="acts" style="margin-top:8px;justify-content:flex-start"><button class="ghost" onclick="testEod()">Gửi thử thông báo</button></div>
  <div class="lbl">Sao lưu dữ liệu</div><div class="acts" style="margin-top:0;justify-content:flex-start"><button class="ghost" onclick="exportData()">Xuất file sao lưu</button><button class="ghost" onclick="$('impF').click()">Nhập từ file</button><input type="file" id="impF" accept=".json,application/json" hidden onchange="importData(this)"></div>
@@ -70,6 +72,7 @@
 
 <div class="bg" id="eodBg" hidden><div class="sheet" role="alertdialog" aria-label="Task chưa hoàn thành"><h3>🚨 Còn task chưa hoàn thành</h3><div id="eodL"></div><div class="acts"><button class="ghost" onclick="$('eodBg').hidden=true">Để sau</button></div></div></div>
 
+<script src="core/rtbar.js"></script>
 <script src="core/app.js"></script>
 <script src="modules/index.js"></script>
 <script src="core/modules.js"></script>
