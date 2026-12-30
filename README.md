@@ -84,3 +84,9 @@ Mọi đường dẫn trong app là tương đối nên chạy được ở bấ
 ## Nhắc cuối ngày: Nhắc lại
 - Popup và thông báo 17h có thêm nút **Nhắc lại** (số phút cài trong ⚙ Cài đặt, mặc định 30). Task vẫn được nhắc đến khi bạn bấm Đã xong hoặc Dời.
 - Khi app đã đóng hẳn, thời điểm nhắc lại được áp dụng khi mở app lần sau (Chrome không cho hẹn giờ chắc chắn ở nền).
+
+## Thanh chữ (v10)
+- Có thêm nút **Hoàn tác / Làm lại** (như Ctrl+Z / Ctrl+Y) ở đầu thanh. Hoạt động cả với thao tác danh sách, căn lề, thụt lề, checkbox.
+- **Căn lề**: bấm vào để mở bảng chọn (trái, giữa, phải, đều) như nút Aa.
+- **Danh sách thu gọn/mở rộng** làm lại: chọn loại này thì dòng hiện ký hiệu ▾ và gõ bình thường trên cùng một dòng; Enter để xuống dòng nội dung mở rộng (thụt vào, có thanh dọc, chữ nhạt hơn); Enter lần nữa ở dòng trống để thoát ra ngoài. Bấm ▾ để thu gọn/mở rộng.
+- Thanh chữ nay hiện ở mọi ô nhập: ô nhiều dòng (đủ nút), ô **tên note** (một dòng, định dạng được: đậm, nghiêng, gạch chân, gạch ngang, màu, cỡ), và các ô chữ thường (tiêu đề task 종편..., note trong ADD/UPDATE của Counting, ô bảng ROTO...) chỉ dùng được Hoàn tác / Làm lại.
