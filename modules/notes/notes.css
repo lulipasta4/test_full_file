@@ -118,3 +118,7 @@
 .nlb{white-space:normal;max-width:100%}.nlb .ntbw{margin:6px 0}
 .ntrb{white-space:normal}.ntrb .ntbw{margin:6px 0}
 .nlk{font-size:.92em;max-width:100%;overflow-wrap:anywhere}
+
+/* tên note: ô một dòng, soạn được định dạng chữ (dùng chung ô .rte) */
+.ntin.rte{min-height:44px;max-height:none;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:15px;line-height:1.7;overflow:visible}
+.ntin.rte:focus{border-color:var(--accent)}

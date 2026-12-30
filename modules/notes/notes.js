@@ -18,7 +18,7 @@ const ntPn=id=>{const p=S.projects.find(x=>x.id===id);return p?pname(p):"(dự �
 const ntShot=id=>window.SCAPI?SCAPI.shot(id):null;
 const ntById=id=>NT.find(n=>n.id===id);
 const ntNz=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase();
-const ntTitle=n=>(n.nm||[]).map(x=>x.f!==undefined?" "+x.f+" ":x.s?" "+(ntShot(x.s)?ntShot(x.s).code:"shot")+" ":x.t).join("").replace(/\s+/g," ").trim();
+const ntTitle=n=>(n.nm||[]).map(x=>x.f!==undefined?" "+x.f+" ":x.h!==undefined?" "+ntPlainNL(x.h)+" ":x.s?" "+(ntShot(x.s)?ntShot(x.s).code:"shot")+" ":x.t).join("").replace(/\s+/g," ").trim();
 const ntShort=(n,l)=>{l=l||34;const t=ntTitle(n)||"(không tên)";return t.length>l?t.slice(0,l-1)+"…":t};
 
 /* ---------- chip shot: luôn hiện dạng đầy đủ "Shot code – PIPELINE – status", status đọc live ---------- */
@@ -27,9 +27,9 @@ function ntChipH(sid,ed){const sh=ntShot(sid),a=ed?` contenteditable="false" dat
  return `<span class="ntc ${sh.lab==="fin"?"fin":sh.lab==="wip"?"wip":"oth"}"${a}><i></i>${esc(sh.code)} – ${esc(sh.pipe)} – ${esc(sh.lab)}</span>`}
 /* chip chữ tự do: [chữ] không khớp shot nào vẫn đóng thành chip (không gắn shot, không đổi theo counting) */
 const ntFreeH=(t,ed)=>`<span class="ntc free"${ed?` contenteditable="false" data-free="${esc(t)}"`:""}>${esc(t)}</span>`;
-const ntNameH=(nm,ed)=>(nm||[]).map(x=>x.s?ntChipH(x.s,ed):x.f!==undefined?ntFreeH(x.f,ed):esc(x.t)).join("");
+const ntNameH=(nm,ed)=>(nm||[]).map(x=>x.s?ntChipH(x.s,ed):x.f!==undefined?ntFreeH(x.f,ed):x.h!==undefined?x.h:esc(x.t)).join("");
 const ntShotsOf=nm=>[...new Set((nm||[]).filter(x=>x.s).map(x=>x.s))];
-const ntNameTxt=nm=>(nm||[]).map(x=>x.f!==undefined?x.f:x.s?(ntShot(x.s)?ntShot(x.s).code+" "+ntShot(x.s).pipe+" "+ntShot(x.s).lab:""):x.t).join("");
+const ntNameTxt=nm=>(nm||[]).map(x=>x.f!==undefined?x.f:x.h!==undefined?ntPlainNL(x.h):x.s?(ntShot(x.s)?ntShot(x.s).code+" "+ntShot(x.s).pipe+" "+ntShot(x.s).lab:""):x.t).join("");
 
 /* ---------- gợi ý khi gõ "[" ---------- */
 let ntQ=null,ntAi=0,ntList=[];
@@ -71,11 +71,14 @@ function ntKey(e){const sg=document.getElementById("ntSg"),open=ntQ&&sg&&!sg.hid
  else if(e.key==="Enter")e.preventDefault()}   /* tên note chỉ 1 dòng */
 
 /* ---------- đọc tên từ ô nhập ---------- */
-function ntSer(ed){const out=[],push=t=>{if(!t)return;const l=out[out.length-1];if(l&&l.t!==undefined)l.t+=t;else out.push({t})};
- ed.childNodes.forEach(n=>{if(n.nodeType===3)push(n.nodeValue.replace(/[\u00a0\n]/g," "));else if(n.nodeType===1){if(n.dataset&&n.dataset.sid)out.push({s:n.dataset.sid});else if(n.dataset&&n.dataset.free!==undefined)out.push({f:n.dataset.free});else if(n.tagName!=="BR")push(n.textContent.replace(/[\u00a0\n]/g," "))}});
- if(out.length&&out[0].t!==undefined){out[0].t=out[0].t.replace(/^\s+/,"");if(!out[0].t)out.shift()}
- const l=out[out.length-1];if(l&&l.t!==undefined){l.t=l.t.replace(/\s+$/,"");if(!l.t)out.pop()}
- return out}
+function ntSer(ed){const out=[];let run=document.createElement("div");
+ const flush=()=>{if(!run.childNodes.length)return;const tc=run.textContent.replace(/\u200b/g,""),h=cleanNode(run);
+  if(h===esc(tc))out.push({t:tc.replace(/[\u00a0\n]/g," ")});else out.push({h:h.replace(/\u00a0/g," ")});run=document.createElement("div")};   /* chữ có định dạng lưu dạng html, chữ thường lưu dạng chữ */
+ ed.childNodes.forEach(c=>{if(c.nodeType===1&&c.dataset&&c.dataset.sid){flush();out.push({s:c.dataset.sid})}else if(c.nodeType===1&&c.dataset&&c.dataset.free!==undefined){flush();out.push({f:c.dataset.free})}else if(c.nodeType===1&&c.tagName==="BR"){}else run.appendChild(c.cloneNode(true))});flush();
+ const M=[];out.forEach(x=>{const l=M[M.length-1];if(l&&l.t!==undefined&&x.t!==undefined)l.t+=x.t;else M.push(x)});
+ if(M.length&&M[0].t!==undefined){M[0].t=M[0].t.replace(/^\s+/,"");if(!M[0].t)M.shift()}
+ const l=M[M.length-1];if(l&&l.t!==undefined){l.t=l.t.replace(/\s+$/,"");if(!l.t)M.pop()}
+ return M}
 function ntDraft(){const f=ntS.form,ed=document.getElementById("ntNm");if(!f||!ed)return;f.nm=ntSer(ed);ntSyncBlocks()}
 /* ---------- trang Note ---------- */
 function ntList_(pid){return NT.filter(n=>n.pid===pid).sort((a,b)=>(b.m||b.c||"").localeCompare(a.m||a.c||""))}
@@ -90,7 +93,7 @@ function ntActsH(n){const sh=ntValid(n);if(!sh.length)return"";const up=ntDir(n,
 function ntUsage(nid){const o=[];S.projects.forEach(p=>(p.ms||[]).forEach(m=>{if((m.t||"").includes('data-nid="'+nid+'"'))o.push({p,m})}));return o}
 const ntUseH=n=>`<button class="ntuse" onclick="ntUse('${n.id}')">Được dùng ở: ${ntUsage(n.id).length} task, ${(n.shots||[]).length} shot</button>`;
 function ntFormH(){const f=ntS.form;
- return `<div class="ntform"><div class="ntlb">Tên note</div><div class="ntwrap"><div class="ntin" id="ntNm" contenteditable="true" role="textbox" aria-label="Tên note" data-ph="Tên note (gõ [ để gắn shot)">${ntNameH(f.nm,true)}</div><div class="ntsg" id="ntSg" role="listbox" hidden></div></div>
+ return `<div class="ntform"><div class="ntlb">Tên note</div><div class="ntwrap"><div class="ntin rte" data-line="1" id="ntNm" contenteditable="true" role="textbox" aria-label="Tên note" data-ph="Tên note (gõ [ để gắn shot)">${ntNameH(f.nm,true)}</div><div class="ntsg" id="ntSg" role="listbox" hidden></div></div>
  <div class="ntlb">Trạng thái</div><select class="ntsel" id="ntSt" aria-label="Trạng thái note" onchange="ntFormSt(this.value)"><option value="">No status</option>${NT_ST.map(s=>`<option value="${s}"${f.st===s?" selected":""}>${s}</option>`).join("")}</select>
  <div class="ntlb">Nội dung</div><div id="ntBlks">${ntBlksH(f)}</div>
  <div class="err ntErr" id="ntErr"></div><div class="ntact"><button class="ghost" onclick="ntCancel()">Hủy</button><button class="btn" onclick="ntSave()">Lưu</button></div></div>`}
@@ -103,7 +106,7 @@ function ntAfter(){ntFreeze(document.getElementById("proj"));RtBar.update();cons
  const bl=document.getElementById("ntBlks");if(bl)bl.addEventListener("input",()=>ntSyncBlocks());
  ed.addEventListener("input",()=>{ntDraft();ntCheck()});ed.addEventListener("keydown",ntKey);ed.addEventListener("keyup",e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key))ntCheck()});
  ed.addEventListener("click",ntCheck);
- ed.addEventListener("paste",e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData("text").replace(/\s+/g," ");document.execCommand("insertText",false,t)});
+
  const sg=document.getElementById("ntSg");sg.addEventListener("mousedown",e=>e.preventDefault());
  sg.addEventListener("click",e=>{const r=e.target.closest(".ntsr");if(!r)return;if(r.dataset.free)ntFree(ntQ?ntQ.q:"");else if(ntList[+r.dataset.i])ntPick(ntList[+r.dataset.i].id)});
  ed.addEventListener("beforeinput",e=>{if(e.inputType==="insertParagraph"){e.preventDefault();if(ntQ&&ntQ.q.trim()&&!ntList.length)ntFree(ntQ.q);else if(ntQ&&ntList.length)ntPick(ntList[ntAi].id)}});
@@ -118,7 +121,7 @@ function ntEdit(id){const n=NT.find(x=>x.id===id);if(!n)return;ntS.form={id,nm:J
 function ntCancel(){ntS.form=null;ntQ=null;renderProj();RtBar.update(true)}
 function ntFormSt(v){ntDraft();if(ntS.form)ntS.form.st=v}
 function ntSave(){ntDraft();const f=ntS.form,er=document.getElementById("ntErr");
- if(!f.nm.length||!f.nm.some(x=>x.s||x.f!==undefined||(x.t||"").trim())){er.textContent="Tên note không được để trống.";return}
+ if(!f.nm.length||!f.nm.some(x=>x.s||x.f!==undefined||x.h!==undefined||(x.t||"").trim())){er.textContent="Tên note không được để trống.";return}
  const t=ntNow(),shots=ntShotsOf(f.nm),bd=f.bd.filter(b=>b.t==="tbl"||ntPlainNL(b.h).trim()),body=ntBodyText({bd});
  if(f.id){const n=NT.find(x=>x.id===f.id);if(!n){ntCancel();return}
   if((n.st||"")!==(f.st||""))(n.hist=n.hist||[]).push({d:t,from:n.st||"—",to:f.st||"—",src:"sửa thủ công"});
