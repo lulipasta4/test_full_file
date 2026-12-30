@@ -47,3 +47,17 @@ li[data-al="center"]{text-align:center}li[data-al="right"]{text-align:right}li[d
 .rte hr,.tt hr,.nt hr,.ntb hr,.nlb hr,.scpt hr{border:0;border-top:1px solid var(--line);margin:10px 0;height:0}
 .rte hr{cursor:pointer;padding:6px 0;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat;border-top:0;margin:4px 0}
 .rte hr.hsel{outline:2px solid var(--accent);outline-offset:1px;border-radius:2px}
+
+/* ===== v10: icon căn lề thẳng hàng, chế độ thanh theo loại ô, danh sách thu gọn/mở rộng mới ===== */
+.kb .ki{display:flex;align-items:center}.kb svg{display:block}
+#ntKb.plainm .kb:not(.ur){opacity:.32;pointer-events:none}
+#ntKb.linem .bk{display:none}
+.kbr .kbal{min-width:56px}
+html.ntkb #scmb{padding-bottom:calc(18px + 64px)}
+.tg{margin:2px 0}
+.tgh{position:relative;padding-left:1.45em}
+.tgh::before{content:"▾";position:absolute;left:0;top:0;width:1.3em;cursor:pointer;color:var(--muted)}
+.tg.closed>.tgh::before{content:"▸"}
+.tgb{margin:1px 0 1px .6em;padding-left:.9em;border-left:2px solid var(--line);color:var(--muted)}
+.tgb:empty,.tg.closed>.tgb{display:none}
+.tgb>div{min-height:1.3em}
