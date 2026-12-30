@@ -36,6 +36,9 @@ function cleanNode(n){let o="";const nb=()=>!o||/(<br>|<\/div>|<\/ul>|<\/ol>|<hr
  if(t==="SPAN"&&c.classList.contains("ckb")){o+=`<span class="ckb"${c.dataset.ck==="1"?' data-ck="1"':""}></span>`;return}   /* ô checkbox dạng ký hiệu */
  const al=(c.dataset&&c.dataset.al)||(c.style&&c.style.textAlign)||"",A=["center","right","justify"].includes(al)?al:"",
   lv=Math.max(0,Math.min(6,+((c.dataset&&c.dataset.in)||0)||(c.style&&parseInt(c.style.marginLeft)>0?Math.round(parseInt(c.style.marginLeft)/40):0)));
+ if(t==="DIV"&&c.classList.contains("tg")){o+=`<div class="tg${c.classList.contains("closed")?" closed":""}">${cleanNode(c)}</div>`;return}   /* danh sách thu gọn/mở rộng: dòng tiêu đề + các dòng nội dung */
+ if(t==="DIV"&&c.classList.contains("tgh")){o+=`<div class="tgh"${A?` data-al="${A}"`:""}>${cleanNode(c)}</div>`;return}
+ if(t==="DIV"&&c.classList.contains("tgb")){let b2="";c.childNodes.forEach(l=>{if(l.nodeType===1&&l.tagName==="DIV"){const a2=l.dataset.al||"";b2+=`<div${["center","right","justify"].includes(a2)?` data-al="${a2}"`:""}>${cleanNode(l)}</div>`}else{const w=document.createElement("div");w.appendChild(l.cloneNode(true));b2+=`<div>${cleanNode(w)}</div>`}});o+=`<div class="tgb">${b2}</div>`;return}
  if(t==="UL"||t==="OL"){const k=c.classList.contains("td")?"td":c.classList.contains("tg")?"tg":"",g=t.toLowerCase();o+=`<${g}${k?` class="${k}"`:""}>${cleanNode(c)}</${g}>`;return}
  if(t==="LI"){o+=`<li${c.dataset.ck==="1"?' data-ck="1"':""}${c.classList.contains("closed")?' class="closed"':""}${A?` data-al="${A}"`:""}>${cleanNode(c)}</li>`;return}
  let x=cleanNode(c);

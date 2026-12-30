@@ -33,7 +33,8 @@ const I={
  l_tg:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 4.5l3 2-3 2zM4 10.5l3 2-3 2z" fill="currentColor"/>',
  box:'<rect x="4.5" y="4.5" width="15" height="15" rx="3"/>',
  ind:'<path d="M4 5h16M12 9h8M12 13h8M4 17h16"/><path d="m4 9 4 3-4 3z" fill="currentColor"/>',
- out:'<path d="M4 5h16M12 9h8M12 13h8M4 17h16"/><path d="m8 9-4 3 4 3z" fill="currentColor"/>'};
+ out:'<path d="M4 5h16M12 9h8M12 13h8M4 17h16"/><path d="m8 9-4 3 4 3z" fill="currentColor"/>',
+ undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-4"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h4"/>'};
 const TB=[["addr","Thêm hàng bên dưới"],["addc","Thêm cột bên phải"],["delr","Xóa hàng"],["delc","Xóa cột"],["hr","Hàng tiêu đề"],["hc","Cột tiêu đề"],["mr","Gộp ô sang phải"],["md","Gộp ô xuống dưới"],["sp","Tách ô"],["fr","Cố định hàng"],["fc","Cố định cột"],["ck","Đổi ô thường ⇄ ô check"],["del","Xóa bảng"]];
 const LISTS=[["bl","Danh sách có dấu đầu dòng","-"],["num","Danh sách được đánh số","1."],["td","Danh sách việc cần làm","[]"],["tg","Danh sách có thể thu gọn/mở rộng",">"]];
 let K=null,panel="",keep=false,hideT=0,lpT=0,lpDone=false,hrSel=null;
@@ -45,7 +46,15 @@ function blocks(){const ed=rtE,s=getSelection();if(!ed||!s.rangeCount)return[];l
  if(!blk(r.startContainer,ed)||r.commonAncestorContainer===ed){document.execCommand("formatBlock",false,"div");r=getSelection().getRangeAt(0)}
  const c=[...ed.querySelectorAll("li,div,p")].filter(e=>r.intersectsNode(e));return c.filter(e=>!c.some(o=>o!==e&&e.contains(o)))}
 function fix(ed){ed.querySelectorAll("li>ul,li>ol").forEach(u=>{const pc=u.parentNode.parentNode.className;if(!u.className&&pc)u.className=pc})}
-function list(type){rtGo((r,s)=>{const ed=rtE,li=blk(s.anchorNode,ed,"LI"),cur=li&&li.parentNode,tag=type==="num"?"OL":"UL",cls=type==="td"||type==="tg"?type:"",
+function tgUnwrap(ed,tg){const kids=[...tg.querySelectorAll(":scope>.tgh, :scope>.tgb>div")];kids.forEach(k=>{k.removeAttribute("class")});tg.replaceWith(...kids)}
+function tgMake(){const bl=blocks().filter(b=>b.tagName!=="LI");if(!bl.length)return;
+ const w=document.createElement("div");w.className="tg";const h=document.createElement("div");h.className="tgh";const bd=document.createElement("div");bd.className="tgb";
+ bl.forEach((b,i)=>{const d=i?document.createElement("div"):h;while(b.firstChild)d.appendChild(b.firstChild);if(!d.firstChild)d.appendChild(document.createElement("br"));if(i)bd.appendChild(d)});
+ w.append(h,bd);bl[0].before(w);bl.forEach(b=>b.remove());const rr=document.createRange();rr.selectNodeContents(h);rr.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(rr)}
+function list(type){rtGo((r,s)=>{const ed0=rtE,l0=blk(s.anchorNode,ed0,"DIV"),tg0=l0&&l0.closest(".tg");
+ if(tg0&&ed0.contains(tg0)){tgUnwrap(ed0,tg0);if(type==="tg")return}   /* đang trong danh sách thu gọn: bấm lại để tắt, hoặc đổi sang loại khác */
+ else if(type==="tg"){tgMake();return}
+const ed=rtE,li=blk(s.anchorNode,ed,"LI"),cur=li&&li.parentNode,tag=type==="num"?"OL":"UL",cls=type==="td"||type==="tg"?type:"",
   kind=cur?(cur.classList.contains("td")?"td":cur.classList.contains("tg")?"tg":""):null;
  if(cur&&cur.tagName===tag&&kind===cls)document.execCommand(type==="num"?"insertOrderedList":"insertUnorderedList");
  else if(cur&&cur.tagName===tag)cur.className=cls;
@@ -62,19 +71,29 @@ function indent(d){rtGo(()=>{const bl=blocks(),lis=bl.filter(b=>b.tagName==="LI"
  ot.forEach(b=>{const v=Math.max(0,Math.min(6,(+b.dataset.in||0)+d));if(v)b.dataset.in=v;else delete b.dataset.in});fix(rtE)})}
 function checkbox(){rtGo((r,s)=>{const sp=document.createElement("span");sp.className="ckb";sp.contentEditable="false";sp.textContent="\u200b";const t=document.createTextNode("\u00a0");
  r.deleteContents();r.insertNode(t);r.insertNode(sp);const n=document.createRange();n.setStartAfter(t);n.collapse(true);s.removeAllRanges();s.addRange(n);rtE.dispatchEvent(new Event("input",{bubbles:true}))})}
+/* ---------- hoàn tác / làm lại: ghi lại nội dung ô soạn sau mỗi thay đổi (kể cả thao tác danh sách, căn lề...) ---------- */
+const H=new WeakMap();
+function hs(ed){let h=H.get(ed);if(!h){h={a:[ed.innerHTML],i:0,t:0,lock:0};H.set(ed,h)}return h}
+function snap(ed,now){if(!ed)return;const h=hs(ed);if(h.lock)return;clearTimeout(h.t);const f=()=>{const v=ed.innerHTML;if(v!==h.a[h.i]){h.a.length=h.i+1;h.a.push(v);if(h.a.length>120)h.a.shift();h.i=h.a.length-1}};if(now)f();else h.t=setTimeout(f,350)}
+function hist(d){const a=document.activeElement,ed=a&&a.closest&&a.closest(".rte");
+ if(!ed){try{document.execCommand(d<0?"undo":"redo")}catch(x){}return}   /* ô văn bản thường: dùng hoàn tác của trình duyệt */
+ const h=hs(ed);snap(ed,true);const j=h.i+d;if(j<0||j>=h.a.length)return;h.i=j;h.lock=1;ed.innerHTML=h.a[j];ed.focus();
+ const r=document.createRange();r.selectNodeContents(ed);r.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(r);ed.dispatchEvent(new Event("input",{bubbles:true}));h.lock=0}
+document.addEventListener("input",e=>{const ed=e.target.closest&&e.target.closest(".rte");if(ed)snap(ed)});
 /* ---------- khung thanh công cụ ---------- */
 function init(){if(K)return;K=document.createElement("div");K.id="ntKb";K.hidden=true;K.setAttribute("role","toolbar");K.setAttribute("aria-label","Công cụ soạn chữ");
  const b=(a,l,cls,inner)=>`<button type="button" class="kb ${cls||""}" ${a} aria-label="${l}" title="${l}">${inner}</button>`;
  K.innerHTML=`<div id="ntKbp" hidden></div><div class="ntkbs">`+
-  b('data-p="ins"',"Chèn văn bản, bảng","ins",ic(I.plus))+`<span class="ksep ins"></span>`+
+  b('data-t="undo"',"Hoàn tác (như Ctrl+Z)","ur",ic(I.undo))+b('data-t="redo"',"Làm lại (như Ctrl+Y)","ur",ic(I.redo))+`<span class="ksep"></span>`+
+  b('data-p="ins"',"Chèn văn bản, bảng","ins bk",ic(I.plus))+`<span class="ksep ins bk"></span>`+
   b('data-p="aa"',"Cỡ chữ","tx","Aa")+b('data-t="b"',"In đậm (giữ để chọn Nhạt, Đậm...)","tx","<b>B</b>")+b('data-t="i"',"In nghiêng","tx","<i>I</i>")+b('data-t="u"',"Gạch chân","tx","<u>U</u>")+b('data-t="s"',"Gạch ngang","tx","<s>S</s>")+
   b('data-p="col"',"Màu chữ","tx",'<span class="ka">A</span><i id="ntKbBar"></i>')+
-  b('data-p="al"',"Căn lề","tx",`<span id="kbAl">${ic(I.al_left)}</span><span class="kcv">▾</span>`)+
-  b('data-p="ls"',"Danh sách (ẩn bàn phím để chọn)","tx",`${ic(I.list)}<span class="kcv">▾</span>`)+
-  b('data-t="ckb"',"Chèn ô checkbox","tx",ic(I.box))+
+  b('data-p="al"',"Căn lề","tx bk",`<span id="kbAl" class="ki">${ic(I.al_left)}</span><span class="kcv">▾</span>`)+
+  b('data-p="ls"',"Danh sách (ẩn bàn phím để chọn)","tx bk",`<span class="ki">${ic(I.list)}</span><span class="kcv">▾</span>`)+
+  b('data-t="ckb"',"Chèn ô checkbox","tx bk",ic(I.box))+
   b('data-t="rm"',"Xóa định dạng","tx",'<span class="kx">T<sub>x</sub></span>')+
   `<span class="ksep tbo"></span>`+TB.map(x=>b(`data-a="${x[0]}"`,x[1],"tbo",ic(I[x[0]]))).join("")+
-  `<span class="ksep"></span>`+b('data-t="out"',"Thụt ra","tx",ic(I.out))+b('data-t="ind"',"Thụt vào","tx",ic(I.ind))+`</div>`;
+  `<span class="ksep bk"></span>`+b('data-t="out"',"Thụt ra","tx bk",ic(I.out))+b('data-t="ind"',"Thụt vào","tx bk",ic(I.ind))+`</div>`;
  document.body.appendChild(K);
  K.addEventListener("pointerdown",e=>{const x=e.target.closest("button");if(!x)return;e.preventDefault();
   if(x.dataset.t==="b"){lpDone=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;setPanel("wt")},450)}});
@@ -89,12 +108,12 @@ function setPanel(n){const p=document.getElementById("ntKbp");panel=panel===n?""
  else if(panel==="aa")h=`<div class="kbr"><button type="button" data-sz="-1" aria-label="Giảm cỡ chữ">−</button><b id="ntSzv">${rtCurSize()}</b><button type="button" data-sz="1" aria-label="Tăng cỡ chữ">+</button></div>`;
  else if(panel==="wt")h=`<div class="kbt">Độ đậm nhạt</div><div class="kbr">${[[300,"Nhạt"],[400,"Thường"],[500,"Vừa"],[600,"Dày"],[800,"Đậm"]].map(w=>`<button type="button" class="kbw" data-w="${w[0]}">${w[1]}</button>`).join("")}</div>`;
  else if(panel==="col")h=`<div class="kbr">${RC.map(c=>`<button type="button" class="kbc" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join("")}</div>`;
- else if(panel==="al"){p.className="fl";h=["left","center","right","justify"].map(a=>`<button type="button" data-al="${a}" aria-label="Căn ${a}">${ic(I["al_"+a])}</button>`).join("");
-  const b=K.querySelector('[data-p="al"]').getBoundingClientRect();p.style.left=Math.max(6,Math.min(innerWidth-62,b.left+b.width/2-28))+"px"}
- else if(panel==="ls"){p.className="sheet";h=`<div class="kbt">Danh sách</div>`+LISTS.map(x=>`<button type="button" class="kbl" data-l="${x[0]}">${ic(I["l_"+x[0]])}<span>${x[1]}</span><em>${x[2]}</em></button>`).join("");
+ else if(panel==="al")h=`<div class="kbr">${["left","center","right","justify"].map(a=>`<button type="button" class="kbal" data-al="${a}" aria-label="Căn ${{left:"trái",center:"giữa",right:"phải",justify:"đều"}[a]}">${ic(I["al_"+a])}</button>`).join("")}</div>`; else if(panel==="ls"){p.className="sheet";h=`<div class="kbt">Danh sách</div>`+LISTS.map(x=>`<button type="button" class="kbl" data-l="${x[0]}">${ic(I["l_"+x[0]])}<span>${x[1]}</span><em>${x[2]}</em></button>`).join("");
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}   /* ẩn bàn phím để thấy đủ các loại danh sách */
  p.innerHTML=h;p.hidden=false}
-function onClick(e){const b=e.target.closest("button");if(!b)return;
+function onClick(e){const b=e.target.closest("button");if(!b)return;const ed=rtE&&rtE.isConnected?rtE:null,hb=b.dataset.t==="undo"||b.dataset.t==="redo";
+ if(ed&&!hb)snap(ed,true);act(e,b);if(ed&&!hb)setTimeout(()=>snap(ed,true),60)}
+function act(e,b){if(b.dataset.t==="undo"){hist(-1);return}if(b.dataset.t==="redo"){hist(1);return}
  if(b.dataset.p){setPanel(b.dataset.p);return}
  if(b.dataset.ins){R.onIns(b.dataset.ins);setPanel("");return}
  if(b.dataset.sz){rtSz(+b.dataset.sz);return}
@@ -111,7 +130,10 @@ function sync(){if(!K||K.hidden)return;const on=(t,v)=>{const x=K.querySelector(
  try{on("b",rtR&&rtW(rtR)>=700);on("i",document.queryCommandState("italic"));on("u",document.queryCommandState("underline"));on("s",document.queryCommandState("strikeThrough"))}catch(e){}
  const z=document.getElementById("ntSzv");if(z)z.textContent=rtCurSize()}
 function pos(){if(!K)return;const vv=window.visualViewport;K.style.bottom=(vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0)+"px"}
-function update(now){if(!K)return;const a=document.activeElement,rte=a&&a.closest&&(a.closest(".rte")||a.closest(".ntbw.ed")),show=!!rte||keep;clearTimeout(hideT);
+/* loại ô đang gõ: rich (nhiều dòng, đủ nút) · line (tiêu đề một dòng: chỉ nút chữ) · plain (ô chữ thường: chỉ hoàn tác/làm lại) */
+function modeOf(a){if(!a||!a.closest)return"";if(a.closest(".rte")&&a.closest("[data-line]"))return"line";if(a.closest(".rte")||a.closest(".ntbw.ed"))return"rich";
+ if(a.matches&&a.matches("textarea,input:not([type]),input[type=text]")&&a.closest(".addbox,.tk.edit,#scmb,.ntform,.scpn"))return"plain";return""}
+function update(now){if(!K)return;const a=document.activeElement,mode=modeOf(a),rte=mode==="rich",show=!!mode||keep;clearTimeout(hideT);K.classList.toggle("plainm",mode==="plain");K.classList.toggle("linem",mode==="line");
  if(!show&&!now){hideT=setTimeout(()=>update(true),350);return}   /* ẩn trễ: nút Lưu/Hủy không bị trượt khỏi tay bấm */
  K.hidden=!show;document.documentElement.classList.toggle("ntkb",show);if(!show&&panel&&!keep)setPanel(panel);
  const inTbl=!!(rte&&a.closest&&R.ctx.tbl(a)),inIns=!!(rte&&R.ctx.ins(a));K.classList.toggle("intbl",inTbl);K.classList.toggle("canins",inIns);pos();if(show)sync()}
@@ -123,7 +145,17 @@ if(window.visualViewport)["resize","scroll"].forEach(t=>visualViewport.addEventL
 /* bấm ra ngoài khi đang mở bảng danh sách: đóng và quay lại soạn */
 document.addEventListener("pointerdown",e=>{if(panel==="ls"&&!e.target.closest("#ntKb")){setPanel("");if(rtE)rtE.focus()}});
 /* ---------- đường kẻ: gõ từ 6 dấu "-" rồi Enter; chọn đường kẻ rồi bấm Xóa ---------- */
-document.addEventListener("keydown",e=>{const ed=e.target.closest&&e.target.closest(".rte");if(!ed)return;const s=getSelection();
+function tgEnter(e,ed,s){let l=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentNode);
+ while(l&&l!==ed&&!(l.classList&&(l.classList.contains("tgh")||(l.parentNode&&l.parentNode.classList&&l.parentNode.classList.contains("tgb")))))l=l.parentNode;
+ if(!l||l===ed)return false;const tg=l.closest(".tg"),head=l.classList.contains("tgh"),body=tg.querySelector(":scope>.tgb");e.preventDefault();
+ const empty=!l.textContent.replace(/[\u200b\s]/g,"")&&!l.querySelector(".ckb,hr");
+ const caretIn=el=>{const r=document.createRange();r.setStart(el,0);r.collapse(true);s.removeAllRanges();s.addRange(r)};
+ if(!head&&empty){l.remove();const nd=document.createElement("div");nd.innerHTML="<br>";tg.after(nd);caretIn(nd);return true}   /* Enter lần 2: thoát khỏi danh sách */
+ const r=document.createRange();r.setStart(s.anchorNode,s.anchorOffset);r.setEnd(l,l.childNodes.length);const nd=document.createElement("div");nd.appendChild(r.extractContents());
+ if(!nd.firstChild||!nd.textContent&&!nd.querySelector("*"))nd.innerHTML="<br>";if(!l.firstChild)l.innerHTML="<br>";
+ if(head){tg.classList.remove("closed");body.insertBefore(nd,body.firstChild)}else l.after(nd);caretIn(nd);return true}
+document.addEventListener("keydown",e=>{const ed=e.target.closest&&e.target.closest(".rte");if(!ed||ed.hasAttribute("data-line"))return;const s=getSelection();
+ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&s.rangeCount&&s.isCollapsed&&tgEnter(e,ed,s))return;
  if((e.key==="Backspace"||e.key==="Delete")&&hrSel){e.preventDefault();hrSel.remove();hrSel=null;return}
  if(e.key==="Backspace"&&s.rangeCount&&s.isCollapsed&&s.anchorOffset===0){const b=blk(s.anchorNode,ed)||(s.anchorNode.nodeType===3&&s.anchorNode.parentNode===ed?s.anchorNode:null),pv=b&&b.previousElementSibling;if(pv&&pv.tagName==="HR"){e.preventDefault();pv.remove();return}}
  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&s.rangeCount&&s.isCollapsed){const n=s.anchorNode;let b=blk(n,ed),t;
@@ -137,6 +169,7 @@ document.addEventListener("input",e=>{const ed=e.target.closest&&e.target.closes
 document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;
  const hr=t.closest(".rte hr");if(hr){if(hrSel)hrSel.classList.remove("hsel");hrSel=hr;hr.classList.add("hsel");hr.closest(".rte").focus();return}
  if(hrSel&&!t.closest("hr")){hrSel.classList.remove("hsel");hrSel=null}
+ const gh=t.classList&&t.classList.contains("tgh")?t:null;if(gh&&e.offsetX<26){e.preventDefault();gh.parentNode.classList.toggle("closed");return}
  let el=t.closest(".ckb");
  if(!el){const li=t.tagName==="LI"?t:null;if(li&&li.parentNode.matches&&li.offsetParent!==null){const x=e.offsetX;
    if(li.parentNode.matches("ul.td")&&x<30&&x>=-4)el=li;
